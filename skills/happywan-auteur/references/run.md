@@ -68,7 +68,8 @@ node <仓库目录>/bin/auteur.mjs <命令>
 1. 在 Integrations 里选 **+ → From GitHub**，粘贴 `https://github.com/SuncNoob/happywan-auteur`，Preview 后添加技能。
 2. 让机器人保存命令变量 `happywan-api-key`（它会调用 `request_secret`，类型为 `command`），机器人的命令行里就有 `$HAPPYWAN_API_KEY`。需要业务空间地址或网关时再保存 `happywan-base-url`。
 3. 机器人的电脑上需要 Node 18+。运行 `npx -y github:SuncNoob/happywan-auteur plan plan.json`；电脑访问 GitHub 慢时，按上面「命令行」一节只下载两个文件再用 `node` 运行。
-4. 成片保存在机器人电脑的输出目录里，按平时发送文件的方式交给用户。
+4. 机器人的单条命令有时长上限，`run` 的等待会被中途截断（任务本身不受影响）。在这里用 `auteur run plan.json --out <目录> --no-wait` 提交并记下任务 id，再每隔 20–30 秒运行一次 `auteur status <task_id> --out <目录>`，直到状态为 `SUCCEEDED` 或 `FAILED`。不要重新提交。
+5. 成片保存在机器人电脑的输出目录里，按平时发送文件的方式交给用户。
 
 ## 无命令行环境
 

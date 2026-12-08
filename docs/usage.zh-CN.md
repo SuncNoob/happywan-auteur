@@ -404,13 +404,15 @@ https://cdn.jsdelivr.net/gh/SuncNoob/happywan-auteur@main/skills/happywan-auteur
 
 机器人会先给出提示词、设置和素材清单，等你同意后才提交。成片保存在它电脑的输出目录里，再作为文件发给你。
 
+机器人的单条命令有时长上限，`run` 的等待会被中途截断，任务本身不受影响。技能里已写明这种情况下用 `run --no-wait` 提交、再用 `status` 查询，不重新提交。
+
 给机器人写固定指令时，建议加上这几条，让它按步骤执行：
 
 ```text
 做视频时使用 happywan-auteur 技能。
 1. 每次都先运行 auteur plan，有 error 不得提交。
 2. 提交前把提示词、模型、时长、画幅、分辨率发给我，等我回复「生成」。
-3. 任务超时用 auteur status <任务id> --wait 接着等，不得重新提交。
+3. 用 auteur run --no-wait 提交，再用 auteur status <任务id> --out <目录> 每 30 秒查一次，不得重新提交。
 4. 失败时把 task.json 里的 error 原文发给我，然后停止。
 ```
 

@@ -282,6 +282,7 @@ Tools: `auteur_looks`, `auteur_plan` (free), `auteur_generate` (billed; returns 
 2. Ask the bot to save a command variable named `happywan-api-key`. It shows a protected card; afterwards its shell has `$HAPPYWAN_API_KEY`. Save `happywan-base-url` the same way when you need a workspace address or a gateway.
 3. The bot's computer needs Node 18+. Where GitHub is slow, have it download `bin/auteur.mjs` and `skills/happywan-auteur/references/looks.json` from `https://cdn.jsdelivr.net/gh/SuncNoob/happywan-auteur@main/` into one folder and run `node auteur.mjs <command>`.
 4. Ask with `/auteur <what to make>`. The bot shows the prompt, settings and media list first and submits after you agree.
+5. A bot's single command has a time limit, so the wait inside `run` gets cut off while the task itself carries on. The skill tells the bot to submit with `run --no-wait` and then check with `status`, never to submit again.
 
 ### Agents without a shell
 
