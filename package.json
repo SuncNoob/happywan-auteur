@@ -1,0 +1,16 @@
+{
+  "name": "happywan-auteur",
+  "version": "0.1.0",
+  "description": "Art-directed, checkable video generation for HappyWan: a look library, a director's sheet, and a zero-dependency runner that any agent can use.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "bin": { "happywan-auteur": "bin/auteur.mjs" },
+  "files": ["bin", "skills", "commands", "examples", "plugin.json", ".claude-plugin", "README.md", "README.zh-CN.md", "docs", "LICENSE"],
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "looks": "node bin/auteur.mjs looks --md > skills/happywan-auteur/references/looks.md && node bin/auteur.mjs looks --md --lang en > skills/happywan-auteur/references/looks.en.md"
+  },
+  "repository": { "type": "git", "url": "git+https://github.com/SuncNoob/happywan-auteur.git" },
+  "keywords": ["happywan", "video-generation", "agent-skills", "mcp", "plugin", "rakazo"]
+}

@@ -1,0 +1,10 @@
+{
+  "title": "extend-backward",
+  "lang": "zh",
+  "model": "happywan",
+  "logline": "女孩抱着小橘猫站起身，沿巷子走向亮着暖灯的家门，最后推门进屋，门缝里的光落在石板路上",
+  "media": [{ "id": "src", "src": "out/rain-alley/video.mp4", "role": "source" }],
+  "extend": { "direction": "backward" },
+  "output": { "duration": 8 },
+  "world": { "sound": "延续原片的雨后滴水声与钢琴，结尾收在一个长音上" }
+}

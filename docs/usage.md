@@ -1,0 +1,322 @@
+# Usage
+
+[简体中文](usage.zh-CN.md)
+
+This guide covers everything from a first video to long pieces and agent setup. The skill's own references are written in Chinese: [plan.md](../skills/happywan-auteur/references/plan.md) (every field), [craft.md](../skills/happywan-auteur/references/craft.md) (how to write shots, performance, action and sound) and the look library, which also exists in English as [looks.en.md](../skills/happywan-auteur/references/looks.en.md).
+
+`auteur` below means either of these:
+
+```bash
+npx -y github:SuncNoob/happywan-auteur <command>
+```
+
+```bash
+node bin/auteur.mjs <command>
+```
+
+## Three ideas
+
+1. A **look** is an art-direction recipe: style words, palette, light and texture, plus defaults for camera, sound and things to avoid. The library has 24; you can also write your own.
+2. A **plan** (director's sheet) is one JSON file that holds every decision about one video. It is the only input.
+3. **`auteur plan`** compiles the plan into a prompt and an API request and finds problems before you submit. It is offline, free and deterministic.
+
+The loop is always: write the plan, run `auteur plan`, read the prompt and fix the issues, then `auteur run`.
+
+## Setup
+
+- Node.js 18 or newer.
+- An API key that may call HappyWan. When creating the key in the Model Studio console, add `happywan` (or `happywan-prime`) to the models the key can use.
+- Your workspace address: `https://<WorkspaceId>.<region>.maas.aliyuncs.com`. The key, the address and the model must be in the same region.
+
+```bash
+export HAPPYWAN_API_KEY=<your key>
+```
+
+```bash
+export HAPPYWAN_BASE_URL=https://<WorkspaceId>.cn-beijing.maas.aliyuncs.com
+```
+
+A gateway works too, as long as it serves `/api/v1/services/aigc/video-generation/video-synthesis` and `/api/v1/tasks/<id>`. Checking (`plan`, `looks`, `init`) needs no key.
+
+## A first video
+
+```bash
+auteur init --task text --look watercolor-fairytale > plan.json
+```
+
+Replace the placeholder text with your own. [examples/rain-alley.json](../examples/rain-alley.json) is a finished 30-second, three-shot example.
+
+```bash
+auteur plan plan.json
+```
+
+The output has three parts: the compiled prompt, the request, and the issues. `✗ error` must be fixed before anything can be submitted; `! warn` is likely to hurt the result; `· info` is something the runner inferred for you.
+
+```bash
+auteur run plan.json --out out/rain-alley
+```
+
+The runner prints the task status every 15 seconds and saves `video.mp4` when it succeeds. This step is billed by the second of video.
+
+Then review the video against the plan (subjects and events, look, camera, sound, continuity) and change one field at a time.
+
+## Looks
+
+```bash
+auteur looks --lang en
+```
+
+```bash
+auteur looks hk-neon --lang en
+```
+
+Four ways to use one in a plan:
+
+```json
+{ "look": "hk-neon" }
+```
+
+```json
+{ "look": { "id": "hk-neon", "strength": "bold" } }
+```
+
+```json
+{ "look": { "id": "wool-felt", "palette": "cream white and brick red only", "accent": { "id": "pop-collage", "on": "the posters on the wall" } } }
+```
+
+```json
+{ "look": { "lead": "Vaporwave collage animation", "palette": "pink-violet and teal", "light": "flat light", "texture": "low-resolution pixels and scanlines", "avoid": ["realistic skin"] } }
+```
+
+- `strength`: `subtle` applies the style lightly over a realistic base; `bold` applies it to characters, props and setting alike. Raise it first when the style does not come through.
+- Any of `palette`, `light`, `texture`, `camera`, `sound` you write replaces that part of the library entry.
+- `accent` is how to mix: there is one main look, and the second look lands only on what `on` names.
+- Leave out `id` for a fully custom look. `lead` is one to three style words and opens the prompt.
+
+The look's `camera` and `sound` are defaults for the whole piece. `world.camera` and `world.sound` replace them, and each shot refines further.
+
+## The five tasks
+
+The task is inferred from the media; set `task` to be explicit.
+
+### text
+
+No `media`. The ratio defaults to 16:9.
+
+### frames
+
+```json
+{
+  "lang": "en",
+  "look": "macro-product",
+  "output": { "duration": 6 },
+  "logline": "A perfume bottle opens from @start, releases a thin mist, and settles on @end",
+  "media": [
+    { "id": "start", "src": "frames/closed.png", "role": "first_frame" },
+    { "id": "end", "src": "frames/open.png", "role": "last_frame" }
+  ],
+  "shots": [
+    { "len": 6, "action": "The cap turns clockwise and lifts; a thin mist leaves the nozzle up and to the right, caught by a line of backlight", "camera": "Locked-off macro, shallow depth of field", "sound": "{one crisp metal click}, then a very quiet spray" }
+  ]
+}
+```
+
+At most one first frame and one last frame; either alone is fine. **Frames cannot be combined with reference media.** The ratio follows the frame image.
+
+### reference
+
+Any mix of images, videos and audio, up to 50 images, 10 videos and 10 audio clips.
+
+```json
+{
+  "lang": "en",
+  "look": "soft-natural",
+  "output": { "duration": 10, "ratio": "9:16" },
+  "logline": "Outside a flower shop in the rain, the clerk hands an umbrella to a customer who has none",
+  "media": [
+    { "id": "clerk", "src": "refs/clerk.png", "use": "the clerk's face and hair", "ignore": "the clothes and background in the image" },
+    { "id": "shop", "src": "refs/shop.jpg", "use": "the layout of the shop front, for the whole piece", "ignore": "the passers-by" },
+    { "id": "pass", "src": "https://example.com/pass.mp4", "use": "the handing-over motion in shot 2", "ignore": "the people, setting and sound of the video" },
+    { "id": "voice", "src": "refs/voice.wav", "use": "the clerk's voice", "ignore": "the original words" }
+  ],
+  "world": { "avoid": ["background music"] },
+  "shots": [
+    { "len": 4, "action": "The customer stands under the awning of @shop watching the rain; the clerk @clerk leans out of the door", "camera": "Eye-level medium shot, locked off", "sound": "dense rain on the awning" },
+    { "len": 6, "cut": "Cut on action", "action": "The clerk holds out a clear umbrella; the customer hesitates, takes it and nods", "camera": "Two-shot close-up, shallow depth of field", "lines": [{ "who": "The clerk", "how": "quietly, unhurried", "text": "Take it. Bring it back tomorrow." }] }
+  ]
+}
+```
+
+Media are numbered per kind in the order they appear: `@clerk` is `@Image1`, `@shop` is `@Image2`, `@pass` is `@Video1`, `@voice` is `@Audio1`. Give every item a `use`; say what to leave out in `ignore`.
+
+What a reference can carry: a subject or a detail of one, a setting, motion, expression, camera movement or editing rhythm, a whitebox previsualization, colour, light, style, material or lettering, a grid of keyframes, a storyboard, a product page or manual, a voice, a line reading, a sound effect or music, and several clips to bridge.
+
+Local files: images and audio up to 7 MB travel inside the request. Larger files and local video are first uploaded to the account's temporary storage, which deletes them after 48 hours. For regular use, host media yourself and put public URLs in `src`.
+
+### edit
+
+```json
+{
+  "lang": "en",
+  "logline": "Change only the hat",
+  "media": [
+    { "id": "src", "src": "https://example.com/source.mp4", "role": "source" },
+    { "id": "hat", "src": "refs/hat.png", "use": "the cut and colour of the purple knitted hat" }
+  ],
+  "edits": [
+    { "at": "Shot 2", "change": "Replace the blue cap on the man with glasses with the purple knitted hat from @hat", "keep": "his movement and lines" },
+    { "at": "8–13s", "change": "Change the camera move to a slow orbit around him" }
+  ]
+}
+```
+
+- The source video has `role: "source"`. Leave duration and ratio out: the result follows the source, and a fixed value is an error.
+- `at` is a time range, a shot number or an event.
+- In `change`, identify the thing to change by a feature only it has.
+- Everything else in the source is kept by default; write a top-level `keep` to change that.
+- Add `look` to restyle the whole clip.
+
+### extend
+
+```json
+{
+  "lang": "en",
+  "logline": "She stands up with the kitten, walks down the alley to a lit doorway and goes in",
+  "media": [{ "id": "src", "src": "out/rain-alley/video.mp4", "role": "source" }],
+  "extend": { "direction": "backward" },
+  "output": { "duration": 8 }
+}
+```
+
+`backward` continues from the end of the source (the default), `forward` adds in front of it, and `both` does each (give `before` and `after` in seconds). A one-way extension returns only the new clip, and `duration` is its length. A two-way extension returns the whole piece including the source.
+
+## Plan fields in brief
+
+| Field | Values |
+| --- | --- |
+| `title` | Names the output folder |
+| `lang` | `zh` (default) or `en`: language of the prompt scaffold and look text |
+| `model` | `happywan` (default) or `happywan-prime` |
+| `task` | `text`, `frames`, `reference`, `edit`, `extend`; inferred when omitted |
+| `look` | A look id, or an object as shown above |
+| `logline` | One sentence: who, where, what happens, what we see last |
+| `output.duration` | Whole seconds from 2 to 45, or `"auto"` |
+| `output.ratio` | `16:9`, `4:3`, `1:1`, `3:4`, `9:16`, `21:9`, or `"auto"` |
+| `output.resolution` | `480P`, `720P` (default), `1080P` |
+| `output.audio`, `format`, `lastFrame`, `watermark`, `subtitles` | `true`; `mp4` or `mov`; then three booleans, all `false` by default |
+| `media[]` | `id`, `src`, `kind`, `role` (`reference`, `first_frame`, `last_frame`, `source`), `use`, `ignore` |
+| `world` | `scene`, `subjects[]` (`name`, `desc`, `voice`), `sound`, `camera`, `consistency`, `avoid[]` |
+| `shots[]` | `len` or `time: [start, end]`, `title`, `beat`, `cut`, `action`, `camera`, `sound`, `lines[]` |
+| `shots[].lines[]` | `who`, `how`, `text`, `kind` (`sync`, `inner`, `vo`, `sing`) |
+| `edits[]` | `at`, `change`, `keep` |
+| `extend` | `direction`, `before`, `after` |
+| `notes` | Appended to the prompt as written |
+| `prompt` | Use this text instead of compiling one; `@id` is still replaced and checks still run |
+
+## Checks
+
+`auteur plan --json` returns each issue with `level`, `code` and `message`.
+
+Errors, which block submission: `duration`, `ratio`, `resolution`, `format`, `frames_mixed`, `frames_missing`, `text_media`, `source_missing`, `reference_missing`, `edit_duration`, `adaptive_ratio`, `media_count`, `frame_count`, `media_format`, `media_size`, `media_id`, `media_src`, `media_kind`, `media_ref`, `shot_time`, `shots_overflow`, `look`, `logline`, `edits`, `empty`, `prompt_length`.
+
+| Warning | Meaning | Usual fix |
+| --- | --- | --- |
+| `speech_density` | The lines do not fit the shot (10 Chinese characters or 5 English words a second) | Shorten the lines or lengthen the shot |
+| `shots_short` | The shots end before the duration | Add a shot or shorten the duration |
+| `shot_gap` | Neighbouring shots do not meet in time | Align them |
+| `media_unbound` | A media item has no stated job | Add `use`, or mention `@id` |
+| `media_missing` | A local file was not found | Fix the path; it is relative to the plan file |
+| `vague_words` | Words such as "cinematic" or "8K" | Describe something visible instead |
+| `audio_off` | Audio is off but the shots describe sound | Turn audio on or drop the sound |
+| `shot_empty` | A shot has no content | Add `action` |
+| `model` | Unknown model name | Check the spelling |
+
+## Longer than 45 seconds
+
+One generation is at most 45 seconds. Split a longer piece into several plans.
+
+**Chain by last frame.** Ask the first part for its last frame with `"output": { "lastFrame": true }`, then start the next part from it:
+
+```json
+{ "media": [{ "id": "prev", "src": "../out/part1/last_frame.jpg", "role": "first_frame" }] }
+```
+
+Use the same `look` and `world` in every part. Frames cannot be combined with references, so character appearance has to be held by the text in `world.subjects`.
+
+**Extend.** Use an `extend` plan with the previous result as the source; it can carry character reference images. A one-way extension returns only the new clip, so join the parts afterwards.
+
+Either way, end each part on a settled frame.
+
+## Agents
+
+### Claude Code
+
+```text
+/plugin marketplace add SuncNoob/happywan-auteur
+/plugin install happywan-auteur@happywan-auteur
+```
+
+Then ask in plain words, or use `/auteur <what to make>`. The agent picks a look, writes the plan, runs the checks, and shows you the prompt and settings before it submits. The MCP tools start with the plugin and read the environment Claude Code was started in.
+
+### Codex, Cursor, Cline, Amp and others
+
+```bash
+npx --yes skills@latest add SuncNoob/happywan-auteur --skill happywan-auteur --yes
+```
+
+### Any MCP client
+
+```json
+{
+  "mcpServers": {
+    "happywan-auteur": {
+      "command": "npx",
+      "args": ["-y", "github:SuncNoob/happywan-auteur", "mcp"],
+      "env": { "HAPPYWAN_API_KEY": "<your key>", "HAPPYWAN_BASE_URL": "https://<WorkspaceId>.cn-beijing.maas.aliyuncs.com" }
+    }
+  }
+}
+```
+
+Tools: `auteur_looks`, `auteur_plan` (free), `auteur_generate` (billed; returns a task id at once unless `wait` is true), `auteur_status`.
+
+### Rakazo
+
+1. Open **Integrations**, choose **+ → From GitHub**, paste `https://github.com/SuncNoob/happywan-auteur` and choose **Preview**. The preview lists two skills, `happywan-auteur` with its reference files and the `/auteur` command, and nothing skipped.
+2. Ask the bot to save two command variables, `happywan-api-key` and `happywan-base-url`. It shows two protected cards; afterwards its shell has `$HAPPYWAN_API_KEY` and `$HAPPYWAN_BASE_URL`.
+3. The bot's computer needs Node 18+. Where GitHub is slow, have it download `bin/auteur.mjs` and `skills/happywan-auteur/references/looks.json` from `https://cdn.jsdelivr.net/gh/SuncNoob/happywan-auteur@main/` into one folder and run `node auteur.mjs <command>`.
+4. Ask with `/auteur <what to make>`. The bot shows the prompt, settings and media list first and submits after you agree.
+
+### Agents without a shell
+
+Give the agent `SKILL.md` and the `references/` folder. It writes the same prompt structure by hand, checks it against the list in `run.md`, and hands you the prompt and the settings separately.
+
+## Output folder
+
+| File | Contents |
+| --- | --- |
+| `plan.json` | The plan as submitted |
+| `prompt.txt` | The compiled prompt |
+| `request.json` | The request body, with inlined media data left out |
+| `task.json` | Task id, status, usage and the issues found at check time |
+| `video.mp4` | The result (`video.mov` when `format` is `mov`) |
+| `last_frame.jpg` | Only when `output.lastFrame` is true |
+
+Result URLs and task ids last 24 hours on the service, so the runner downloads as soon as a task succeeds.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `HTTP 401 InvalidApiKey` | Wrong key, or key and address in different regions |
+| `HTTP 401 NOT AUTHORIZED`, `HTTP 404` | Wrong WorkspaceId, or the workspace does not have the model |
+| `HTTP 403 AccessDenied` about model access | The key is not allowed to call the model; add the model to the key in the console |
+| `HTTP 403 Arrearage` | The account is overdue |
+| `HTTP 429 Throttling` | Rate limited; wait |
+| `HTTP 400 InvalidParameter` | Follow the message and fix the plan |
+| `DataInspectionFailed` | The prompt or media did not pass content review; rewrite before retrying |
+| `InvalidFile.*`, `InvalidURL` | Media outside the limits, or a URL that cannot be downloaded directly |
+| Task `FAILED` | Read `error` in `task.json` |
+| Still `RUNNING` at the timeout | Continue with `auteur status <task_id> --wait --out <dir>`; do not submit again |
+| Task `UNKNOWN` | The task id is older than 24 hours |
+| `looks.json not found` | When you download the script alone, keep `looks.json` beside it |

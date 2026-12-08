@@ -1,0 +1,15 @@
+{
+  "name": "happywan-auteur",
+  "description": "The happywan-auteur plugin: art-directed, checkable video generation for HappyWan.",
+  "owner": {
+    "name": "SuncNoob",
+    "url": "https://github.com/SuncNoob"
+  },
+  "plugins": [
+    {
+      "name": "happywan-auteur",
+      "source": "./",
+      "description": "Art-directed, checkable video generation for HappyWan."
+    }
+  ]
+}

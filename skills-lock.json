@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "happywan-clay-render": {
+      "computedHash": "949a41470c1fc8757208247f57260664aa33aad494ccf9705580e3234ef48dc7",
+      "source": "happywan.cn",
+      "sourceType": "well-known",
+      "sourceUrl": "https://www.happywan.cn/",
+      "wellKnownDigest": "sha256:954e709208eefcb9d6c2c4109ab42076bdbb41f1169e9967cc5761ca9e6ee8aa"
+    },
+    "happywan-pe": {
+      "computedHash": "e36ac836b55ded08433bc4940651b94a8fd2e04337b338d417ecc1e1f87e15cc",
+      "source": "happywan.cn",
+      "sourceType": "well-known",
+      "sourceUrl": "https://www.happywan.cn/",
+      "wellKnownDigest": "sha256:162d11f65382c87f8992893cebf330e8c02bf3f51ccf34a9bed3a3c72ad63385"
+    }
+  },
+  "version": 2
+}

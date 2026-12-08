@@ -1,0 +1,122 @@
+# 运行
+
+## 选哪种方式
+
+按顺序检查，用第一个可用的：
+
+1. **有 `auteur_plan` 等 MCP 工具**：直接调用，见「MCP」。
+2. **能运行命令且有 Node 18+**：用命令行，见「命令行」。
+3. **都没有**：见「无命令行环境」。
+
+## 环境变量
+
+| 变量 | 说明 |
+| --- | --- |
+| `HAPPYWAN_API_KEY` | 有 HappyWan 调用权限的 API Key。未设置时读 `DASHSCOPE_API_KEY` |
+| `HAPPYWAN_BASE_URL` | 接口地址的主机部分。阿里云百炼为 `https://<WorkspaceId>.<地域>.maas.aliyuncs.com`；也可以是提供相同路径的网关 |
+| `HAPPYWAN_WORKSPACE_ID`、`HAPPYWAN_REGION` | 没设 `HAPPYWAN_BASE_URL` 时用这两项拼出地址；地域默认 `cn-beijing` |
+| `HAPPYWAN_UPLOAD_BASE_URL` | 本地大文件临时上传所用的地址，默认与接口地址相同 |
+
+Key、接口地址和模型必须属于同一地域。`plan`、`looks`、`init` 不需要任何环境变量。
+
+## 命令行
+
+脚本是仓库里的 `bin/auteur.mjs`。不用安装，直接从 GitHub 运行；下文把它记作 `auteur`：
+
+```bash
+npx -y github:SuncNoob/happywan-auteur <命令>
+```
+
+已经把仓库克隆到本地时：
+
+```bash
+node <仓库目录>/bin/auteur.mjs <命令>
+```
+
+机器访问 GitHub 慢时，只下载两个文件放进同一个目录即可运行：`bin/auteur.mjs` 和 `skills/happywan-auteur/references/looks.json`（可从 `https://cdn.jsdelivr.net/gh/SuncNoob/happywan-auteur@main/` 加上这两个路径下载），然后 `node auteur.mjs <命令>`。
+
+| 命令 | 作用 | 计费 |
+| --- | --- | --- |
+| `auteur looks` | 列出全部风格；`auteur looks ink-wash` 看一种；加 `--lang en` 出英文 | 否 |
+| `auteur init --task reference --look ink-wash` | 打印一张起始导演单 | 否 |
+| `auteur plan plan.json` | 检查并显示提示词与请求；加 `--json` 输出给程序读 | 否 |
+| `auteur run plan.json --out out/名字` | 提交、等待、保存成片 | **是** |
+| `auteur run plan.json --no-wait` | 只提交，立即返回任务 id | **是** |
+| `auteur status <task_id> --wait --out out/名字` | 查询任务；成功后保存成片 | 否 |
+
+`plan` 和 `run` 的文件名写 `-` 时从标准输入读导演单。`run` 默认每 15 秒查询一次、最多等 30 分钟，可用 `--timeout 分钟数` 调整。
+
+输出目录里的文件：`plan.json`（提交时的导演单）、`prompt.txt`、`request.json`（内嵌的素材数据已省略）、`task.json`（任务 id、状态、用量）、`video.mp4`、`last_frame.jpg`。
+
+成片地址和任务 id 只保留 24 小时，过期后查询结果为 `UNKNOWN`；`run` 和 `status --out` 会立即把成片下载到本地。
+
+## MCP
+
+把脚本注册为 stdio MCP 服务：命令 `npx`，参数 `-y github:SuncNoob/happywan-auteur mcp`（或命令 `node`，参数 `<仓库目录>/bin/auteur.mjs mcp`），并在其环境里设置上面的变量。工具：
+
+| 工具 | 参数 | 计费 |
+| --- | --- | --- |
+| `auteur_looks` | `id`、`lang` 都可省略 | 否 |
+| `auteur_plan` | `plan`（导演单对象）、`cwd`（素材相对路径的起点） | 否 |
+| `auteur_generate` | `plan`、`cwd`、`out`、`wait`（默认 `false`，立即返回任务 id） | **是** |
+| `auteur_status` | `task_id`、`out`、`wait` | 否 |
+
+导演单有 error 时 `auteur_generate` 返回 `submitted: false` 和问题列表，不会提交。
+
+## 在 Rakazo 里
+
+1. 在 Integrations 里选 **+ → From GitHub**，粘贴 `https://github.com/SuncNoob/happywan-auteur`，Preview 后添加技能。
+2. 让机器人保存两个命令变量（它会调用 `request_secret`，类型为 `command`）：`happywan-api-key` 和 `happywan-base-url`。机器人的命令行里就有 `$HAPPYWAN_API_KEY` 和 `$HAPPYWAN_BASE_URL`。
+3. 机器人的电脑上需要 Node 18+。运行 `npx -y github:SuncNoob/happywan-auteur plan plan.json`；电脑访问 GitHub 慢时，按上面「命令行」一节只下载两个文件再用 `node` 运行。
+4. 成片保存在机器人电脑的输出目录里，按平时发送文件的方式交给用户。
+
+## 无命令行环境
+
+没有脚本时由你来做它做的事：
+
+1. 按 `references/plan.md`「编译出的提示词结构」写出提示词：概要以所选风格的风格词开头；素材按图片、视频、音频各自的上传顺序写成 `@图片1`、`@视频1`、`@音频1`；美学一行依次写风格词、色彩、光线、质感；全局控制里写声音、镜头、一致性和避免项。
+2. 自查清单，全部通过才交付：
+   - 时长是 2–45 的整数或交给模型；编辑任务时长和画幅都跟随原片；续写任务画幅跟随原片
+   - 首尾帧没有和参考素材混用
+   - 图片不超过 50 张、视频不超过 10 段、音频不超过 10 段
+   - 分镜的时间首尾相接，最后一镜结束在总时长上
+   - 每镜台词：中文字数 ÷ 10 加英文词数 ÷ 5，不超过这一镜的秒数
+   - 每份素材都说了用途；没有「电影感」「8K」这类笼统词
+   - 提示词不超过 25000 字符
+3. 交付：当前环境有能调用 HappyWan 的生成工具时，把提示词、素材和设置交给它；否则把「提示词正文」和「生成设置」分开给用户，并说明素材的上传顺序。
+
+## 直接调用接口
+
+`auteur plan plan.json --json` 输出的 `request` 就是请求体（本地素材需先换成公网地址或 data URI）：
+
+```bash
+curl -X POST "$HAPPYWAN_BASE_URL/api/v1/services/aigc/video-generation/video-synthesis" -H "Authorization: Bearer $HAPPYWAN_API_KEY" -H "Content-Type: application/json" -H "X-DashScope-Async: enable" -d @request.json
+```
+
+```bash
+curl "$HAPPYWAN_BASE_URL/api/v1/tasks/<task_id>" -H "Authorization: Bearer $HAPPYWAN_API_KEY"
+```
+
+## 超过 45 秒的片子
+
+一次生成最长 45 秒。更长的片子拆成几张导演单：
+
+- **尾帧接力**：前一段 `output.lastFrame` 设为 `true`，下一段用 `frames` 任务，把上一段输出目录里的 `last_frame.jpg` 作为 `first_frame`。每张导演单用同一个 `look` 和同样的 `world`。首尾帧不能和参考素材同时用，所以人物外观要靠 `world.subjects` 的文字保持。
+- **续写**：用 `extend` 任务以上一段成片为原片往后接；可以同时带人物参考图。单向续写只输出新增的一段，最后把各段按顺序拼接。
+- 每段结尾停在一个稳定的画面上（人物站定、镜头落幅），下一段更容易接。
+
+## 报错处理
+
+| 现象 | 原因与处理 |
+| --- | --- |
+| `HTTP 401 InvalidApiKey` | Key 不对，或 Key 与接口地址不在同一地域 |
+| `HTTP 401 NOT AUTHORIZED`、`HTTP 404` | 接口地址里的 WorkspaceId 不对，或该空间没有这个模型 |
+| `HTTP 403 AccessDenied`，提示无模型权限 | 这把 Key 没有被授权调用所选模型。请账号所有者在控制台给 Key 加上该模型，不要换用别的 Key |
+| `HTTP 403 Arrearage` | 账号欠费 |
+| `HTTP 429 Throttling` | 限流。等一会儿再查或再提交，不要循环重试 |
+| `HTTP 400 InvalidParameter` | 按消息改导演单；常见的是首尾帧与参考素材混用、编辑任务的时长或画幅不是 `auto` |
+| `DataInspectionFailed` | 提示词或素材没通过内容审核。改写被拒的内容，不要原样重试 |
+| `InvalidFile.*`、`InvalidURL` | 素材格式、大小、时长或地址不符合规格；公网地址必须能被直接下载 |
+| 任务 `FAILED` | 看 `task.json` 里的 `error`，改后再提交 |
+| `run` 等到超时仍是 `RUNNING` | 任务还在跑。用 `auteur status <task_id> --wait --out <目录>` 接着等，**不要重新提交** |
+| 任务 `UNKNOWN` | 任务 id 超过 24 小时，结果已过期 |

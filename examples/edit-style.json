@@ -1,0 +1,15 @@
+{
+  "title": "origami-edit",
+  "lang": "zh",
+  "model": "happywan",
+  "logline": "在不改变原片镜头与人物表演的前提下，按时间段加入折纸风格的小动物",
+  "media": [
+    { "id": "src", "src": "https://example.com/source.mp4", "role": "source" },
+    { "id": "paper", "src": "refs/origami.png", "use": "折纸小动物的纸张质感与折痕样式", "ignore": "原图的底纸与构图" }
+  ],
+  "edits": [
+    { "at": "0–5s", "change": "一只折纸风格的熊猫从画面右下角的桌沿后探出头来，大小与桌上的水杯相当，材质参考 @paper", "keep": "桌面物品的位置" },
+    { "at": "5–10s", "change": "一只折纸做成的白色鹦鹉落在穿蓝衬衫的人的左肩上，只出现一只" },
+    { "at": "男人站起身时", "change": "白色鹦鹉振翅飞出画面上方" }
+  ]
+}

@@ -1,0 +1,11 @@
+node_modules/
+out/
+*.mp4
+*.mov
+.env
+.env.*
+# Official HappyWan skills are installed by `npx skills`, not redistributed here.
+.agents/skills/happywan-pe/
+.agents/skills/happywan-clay-render/
+.claude/
+.DS_Store

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.1.0/plugin.schema.json",
+  "name": "happywan-auteur",
+  "version": "0.1.0",
+  "description": "Art-directed, checkable video generation for HappyWan: a library of 24 looks, a director's sheet, and offline checks before anything is billed.",
+  "author": { "name": "SuncNoob", "url": "https://github.com/SuncNoob" },
+  "homepage": "https://github.com/SuncNoob/happywan-auteur",
+  "repository": "https://github.com/SuncNoob/happywan-auteur",
+  "license": "Apache-2.0",
+  "keywords": ["video", "happywan", "art-direction", "prompt"]
+}
