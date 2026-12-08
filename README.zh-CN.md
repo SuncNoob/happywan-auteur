@@ -33,18 +33,14 @@ npx -y github:SuncNoob/happywan-auteur looks
 git clone https://github.com/SuncNoob/happywan-auteur && cd happywan-auteur && node bin/auteur.mjs plan examples/rain-alley.json
 ```
 
-要真正生成，设置一把有模型调用权限的 Key 和业务空间地址：
+要真正生成，设置一把有模型调用权限的 Key：
 
 ```bash
 export HAPPYWAN_API_KEY=<你的 Key>
 ```
 
 ```bash
-export HAPPYWAN_BASE_URL=https://<WorkspaceId>.cn-beijing.maas.aliyuncs.com
-```
-
-```bash
-node bin/auteur.mjs run examples/rain-alley.json --out out/rain-alley
+node bin/auteur.mjs run examples/sheep-moon.json --out out/sheep-moon
 ```
 
 `run` 按生成的视频秒数计费。`plan`、`looks`、`init` 免费，也不需要 Key。
@@ -78,7 +74,7 @@ node bin/auteur.mjs run examples/rain-alley.json --out out/rain-alley
 | Claude Code | `/plugin marketplace add SuncNoob/happywan-auteur`，再 `/plugin install happywan-auteur@happywan-auteur`。得到技能、`/auteur` 命令和 MCP 工具。 |
 | Codex、Cursor、Cline、Amp 等能读技能的 Agent | `npx --yes skills@latest add SuncNoob/happywan-auteur --skill happywan-auteur --yes` |
 | Rakazo | Integrations → **+** → **From GitHub** → 粘贴 `https://github.com/SuncNoob/happywan-auteur` → Preview → 添加技能。见 [用法文档](docs/usage.zh-CN.md#在-rakazo-里用)。 |
-| 任意 MCP 客户端 | 注册一个 stdio 服务：命令 `npx`，参数 `-y github:SuncNoob/happywan-auteur mcp`，并带上上面两个环境变量。 |
+| 任意 MCP 客户端 | 注册一个 stdio 服务：命令 `npx`，参数 `-y github:SuncNoob/happywan-auteur mcp`，并在其环境里设置 `HAPPYWAN_API_KEY`。 |
 | 其他 | 把 `skills/happywan-auteur/SKILL.md` 和 `references/` 目录交给 Agent。没有命令行时，它按 `run.md` 里的清单手写并自查同样结构的提示词。 |
 
 ### 官方 HappyWan 技能
@@ -113,7 +109,7 @@ npx --yes skills@latest add "https://www.happywan.cn/" --skill happywan-clay-ren
 | 变量 | 含义 |
 | --- | --- |
 | `HAPPYWAN_API_KEY` | 有模型调用权限的 API Key。未设置时读 `DASHSCOPE_API_KEY`。 |
-| `HAPPYWAN_BASE_URL` | 接口地址的主机部分：`https://<WorkspaceId>.<地域>.maas.aliyuncs.com`，或提供相同路径的网关。 |
+| `HAPPYWAN_BASE_URL` | 接口地址的主机部分，默认 `https://dashscope.aliyuncs.com`。Key 只在业务空间地址上可用时，设为 `https://<WorkspaceId>.<地域>.maas.aliyuncs.com`；也可以是提供相同路径的网关。 |
 | `HAPPYWAN_WORKSPACE_ID`、`HAPPYWAN_REGION` | 没设接口地址时用它们拼出地址，地域默认 `cn-beijing`。 |
 | `HAPPYWAN_UPLOAD_BASE_URL` | 本地大文件临时上传所用的地址，默认与接口地址相同。 |
 
@@ -124,7 +120,11 @@ Key 只从环境变量读取，不会写进输出目录，报错信息里也会�
 - 导演单编译、各项检查、请求结构、轮询、下载、上传流程和 MCP 服务，都有离线测试覆盖（用本地模拟的接口，`npm test`）。
 - 请求结构依据已公开的 HappyWan 接口文档。
 - 插件文件通过了 Rakazo 的插件预览解析器和 Claude Code 的 `plugin validate`。
-- **尚未在真实的 HappyWan 接口上跑通。** 最可能需要调整的是「通过业务空间地址临时上传本地视频」这一步；素材用公网地址时不经过它。
+- 2026-12-08 在真实接口上跑通：文生视频导演单（[examples/sheep-moon.json](examples/sheep-moon.json)，`happywan-prime`，5 秒、720P、16:9，带声音并返回尾帧）经默认地址完成提交、轮询和下载，约两分钟出片。成片里的三帧：
+
+  ![羊毛毡小绵羊举起圆饼干和月亮比较的三帧画面](docs/media/sheep-moon.jpg)
+
+- **尚未在真实接口上跑过：** 首尾帧、参考素材、编辑、续写这四类导演单，本地文件的临时上传，以及业务空间地址。它们的请求结构依据接口文档，目前只有离线测试。
 
 ## 开发
 

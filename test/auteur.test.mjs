@@ -207,7 +207,7 @@ test("the client is configured from the environment", () => {
   assert.equal(clientConfig({ HAPPYWAN_API_KEY: "k", HAPPYWAN_WORKSPACE_ID: "ws-1" }).baseUrl, "https://ws-1.cn-beijing.maas.aliyuncs.com");
   assert.equal(clientConfig({ DASHSCOPE_API_KEY: "k", HAPPYWAN_BASE_URL: "https://gw.example.com/compatible-mode/v1/" }).baseUrl, "https://gw.example.com");
   assert.throws(() => clientConfig({ HAPPYWAN_BASE_URL: "https://x.test" }), /HAPPYWAN_API_KEY/);
-  assert.throws(() => clientConfig({ HAPPYWAN_API_KEY: "k" }), /HAPPYWAN_BASE_URL/);
+  assert.equal(clientConfig({ HAPPYWAN_API_KEY: "k" }).baseUrl, "https://dashscope.aliyuncs.com");
   assert.throws(() => clientConfig({ HAPPYWAN_API_KEY: "k", HAPPYWAN_BASE_URL: "https://user:pw@x.test" }), /origin/);
 });
 

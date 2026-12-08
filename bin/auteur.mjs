@@ -39,6 +39,7 @@ const MIME = {
 };
 /** Images and audio up to this size travel inside the request; larger files and all video are uploaded. */
 const INLINE_MAX_BYTES = 7 * 1024 * 1024;
+const DEFAULT_BASE_URL = "https://dashscope.aliyuncs.com";
 const TASK_TYPE = { text: "auto", frames: "auto", reference: "reference", edit: "edit", extend: "extend" };
 /** Words the guide says to replace with something visible. */
 const VAGUE = /电影感|高级感|大片感|很有张力|氛围感拉满|8K|超写实|照片级|masterpiece|cinematic|ultra[- ]?realistic|photorealistic/gi;
@@ -460,9 +461,9 @@ export function draft(input, options) {
 export function clientConfig(env = process.env) {
   const apiKey = env.HAPPYWAN_API_KEY || env.DASHSCOPE_API_KEY;
   const workspace = env.HAPPYWAN_WORKSPACE_ID;
-  const raw = env.HAPPYWAN_BASE_URL || (workspace ? `https://${workspace}.${env.HAPPYWAN_REGION || "cn-beijing"}.maas.aliyuncs.com` : "");
+  // Some keys are served by the shared Beijing address, others only by their workspace address.
+  const raw = env.HAPPYWAN_BASE_URL || (workspace ? `https://${workspace}.${env.HAPPYWAN_REGION || "cn-beijing"}.maas.aliyuncs.com` : DEFAULT_BASE_URL);
   if (!apiKey) throw new Error("Set HAPPYWAN_API_KEY (or DASHSCOPE_API_KEY) to a key that may call the model.");
-  if (!raw) throw new Error("Set HAPPYWAN_BASE_URL, or HAPPYWAN_WORKSPACE_ID (and HAPPYWAN_REGION, default cn-beijing).");
   const trim = (url) => url.replace(/\/+$/, "").replace(/\/(compatible-mode\/)?v1$/, "").replace(/\/api$/, "");
   const baseUrl = trim(raw);
   if (!/^https?:\/\/[^/?#@]+$/.test(baseUrl)) throw new Error("HAPPYWAN_BASE_URL must be an http(s) origin, such as https://<workspace>.cn-beijing.maas.aliyuncs.com");
@@ -485,7 +486,8 @@ async function api(config, path, init = {}) {
   }
   if (!response.ok || !data) {
     const reason = data?.code ? `${data.code}: ${data.message ?? ""}` : text.slice(0, 300);
-    throw new Error(`HTTP ${response.status} ${reason}`.replaceAll(config.apiKey, "***").trim());
+    const hint = data?.code === "Endpoint.AccessDenied" ? " This key is not served at this address: switch HAPPYWAN_BASE_URL between https://dashscope.aliyuncs.com and the workspace address." : "";
+    throw new Error(`HTTP ${response.status} ${reason}${hint}`.replaceAll(config.apiKey, "***").trim());
   }
   return data;
 }
@@ -600,7 +602,7 @@ export async function generate(input, options = {}) {
   const { urls, oss } = await resolveMedia(result.plan, config, { cwd });
   const request = buildRequest(result.plan, result.prompt, urls);
   const slug = (input.title ?? "video").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "").slice(0, 40) || "video";
-  const dir = resolve(cwd, options.out ?? join("out", `${slug}-${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}`));
+  const dir = resolve(options.outBase ?? cwd, options.out ?? join("out", `${slug}-${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}`));
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "plan.json"), `${JSON.stringify(input, null, 2)}\n`);
   writeFileSync(join(dir, "prompt.txt"), `${result.prompt}\n`);
@@ -643,8 +645,9 @@ Usage: auteur <command> [options]
 
 Environment for run and status:
   HAPPYWAN_API_KEY       API key (DASHSCOPE_API_KEY also works)
-  HAPPYWAN_BASE_URL      https://<WorkspaceId>.<region>.maas.aliyuncs.com, or a gateway with the same paths
-  HAPPYWAN_WORKSPACE_ID  used with HAPPYWAN_REGION (default cn-beijing) when no base URL is set
+  HAPPYWAN_BASE_URL      API origin. Default https://dashscope.aliyuncs.com; a workspace address
+                         (https://<WorkspaceId>.<region>.maas.aliyuncs.com) or a gateway also works
+  HAPPYWAN_WORKSPACE_ID  builds the workspace address with HAPPYWAN_REGION (default cn-beijing)
 `;
 
 function parseArgs(argv) {
@@ -719,7 +722,7 @@ async function main(argv) {
     const { input, cwd } = readPlan(rest[0]);
     try {
       const record = await generate(input, {
-        cwd, out: flags.out, wait: flags.wait !== false,
+        cwd, out: flags.out, outBase: process.cwd(), wait: flags.wait !== false,
         timeoutMs: flags.timeout ? Number(flags.timeout) * 60_000 : undefined,
         intervalMs: flags.interval ? Number(flags.interval) * 1000 : undefined,
         onPoll: (task) => process.stderr.write(`${new Date().toISOString().slice(11, 19)} ${task.status}\n`),

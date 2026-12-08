@@ -41,14 +41,10 @@ node bin/auteur.mjs <命令>
 
 - Node.js 18 或更新版本。
 - 一把有 HappyWan 调用权限的 API Key。在阿里云百炼控制台创建 Key 时，需要把 `happywan`（或 `happywan-prime`）加进这把 Key 可用的模型里。
-- 业务空间地址。在百炼控制台的业务空间里找到 WorkspaceId，地址是 `https://<WorkspaceId>.<地域>.maas.aliyuncs.com`。Key、地址和模型必须在同一地域。
+- 接口地址。默认是 `https://dashscope.aliyuncs.com`（北京地域），多数 Key 直接可用。如果报 `Endpoint.AccessDenied`，说明这把 Key 不在当前地址上提供服务，把 `HAPPYWAN_BASE_URL` 换成另一种：业务空间地址是 `https://<WorkspaceId>.<地域>.maas.aliyuncs.com`，WorkspaceId 在百炼控制台的业务空间里。Key、地址和模型必须在同一地域。
 
 ```bash
 export HAPPYWAN_API_KEY=<你的 Key>
-```
-
-```bash
-export HAPPYWAN_BASE_URL=https://<WorkspaceId>.cn-beijing.maas.aliyuncs.com
 ```
 
 通过网关调用时，把 `HAPPYWAN_BASE_URL` 换成网关地址即可，只要它提供 `/api/v1/services/aigc/video-generation/video-synthesis` 和 `/api/v1/tasks/<id>` 这两个路径。
@@ -362,7 +358,7 @@ npx --yes skills@latest add SuncNoob/happywan-auteur --skill happywan-auteur --y
     "happywan-auteur": {
       "command": "npx",
       "args": ["-y", "github:SuncNoob/happywan-auteur", "mcp"],
-      "env": { "HAPPYWAN_API_KEY": "<你的 Key>", "HAPPYWAN_BASE_URL": "https://<WorkspaceId>.cn-beijing.maas.aliyuncs.com" }
+      "env": { "HAPPYWAN_API_KEY": "<你的 Key>" }
     }
   }
 }
@@ -383,13 +379,13 @@ npx --yes skills@latest add SuncNoob/happywan-auteur --skill happywan-auteur --y
 
 **1. 安装插件。** 打开 **Integrations**，选 **+ → From GitHub**，粘贴 `https://github.com/SuncNoob/happywan-auteur`，点 **Preview**。预览里会有两项技能：`happywan-auteur`（含五份参考文件）和 `/auteur` 命令，没有被跳过的部分。添加后所有机器人都能用。
 
-**2. 给机器人两个命令变量。** 对机器人说：
+**2. 给机器人一个命令变量。** 对机器人说：
 
 ```text
-请保存两个命令变量：happywan-api-key 和 happywan-base-url
+请保存一个命令变量：happywan-api-key
 ```
 
-它会弹出两张受保护的卡片，分别填入 Key 和业务空间地址。之后机器人的命令行里就有 `$HAPPYWAN_API_KEY` 和 `$HAPPYWAN_BASE_URL`，值不会出现在对话和模型输入里。
+它会弹出一张受保护的卡片，填入 Key。之后机器人的命令行里就有 `$HAPPYWAN_API_KEY`，值不会出现在对话和模型输入里。需要走业务空间地址或网关时，再用同样的办法保存 `happywan-base-url`。
 
 **3. 确认机器人的电脑有 Node 18+。** 没有就让它装一个。电脑访问 GitHub 慢时，让它只下载两个文件放进同一个目录：
 
@@ -440,7 +436,7 @@ https://cdn.jsdelivr.net/gh/SuncNoob/happywan-auteur@main/skills/happywan-auteur
 | 现象 | 原因与处理 |
 | --- | --- |
 | `Set HAPPYWAN_API_KEY …` | 没设置 Key |
-| `Set HAPPYWAN_BASE_URL …` | 没设置接口地址或 WorkspaceId |
+| `HTTP 403 Endpoint.AccessDenied` | 这把 Key 不在当前地址上提供服务。把 `HAPPYWAN_BASE_URL` 在 `https://dashscope.aliyuncs.com` 和业务空间地址之间换一下 |
 | `HTTP 401 InvalidApiKey` | Key 不对，或 Key 和地址不在同一地域 |
 | `HTTP 401 NOT AUTHORIZED`、`HTTP 404` | WorkspaceId 不对，或该空间没有这个模型 |
 | `HTTP 403 AccessDenied`，提示无模型权限 | 这把 Key 没有被授权调用所选模型。在控制台把模型加进 Key 的可用模型 |

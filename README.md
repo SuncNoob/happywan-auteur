@@ -33,18 +33,14 @@ npx -y github:SuncNoob/happywan-auteur looks --lang en
 git clone https://github.com/SuncNoob/happywan-auteur && cd happywan-auteur && node bin/auteur.mjs plan examples/rain-alley.json
 ```
 
-To generate, set a key that may call the model and the address of your workspace:
+To generate, set a key that may call the model:
 
 ```bash
 export HAPPYWAN_API_KEY=<your key>
 ```
 
 ```bash
-export HAPPYWAN_BASE_URL=https://<WorkspaceId>.cn-beijing.maas.aliyuncs.com
-```
-
-```bash
-node bin/auteur.mjs run examples/rain-alley.json --out out/rain-alley
+node bin/auteur.mjs run examples/sheep-moon.json --out out/sheep-moon
 ```
 
 `run` is billed by the second of video. `plan`, `looks` and `init` are free and need no key.
@@ -78,7 +74,7 @@ node bin/auteur.mjs run examples/rain-alley.json --out out/rain-alley
 | Claude Code | `/plugin marketplace add SuncNoob/happywan-auteur`, then `/plugin install happywan-auteur@happywan-auteur`. Adds the skill, the `/auteur` command and the MCP tools. |
 | Codex, Cursor, Cline, Amp and other agents that read skills | `npx --yes skills@latest add SuncNoob/happywan-auteur --skill happywan-auteur --yes` |
 | Rakazo | Integrations → **+** → **From GitHub** → paste `https://github.com/SuncNoob/happywan-auteur` → Preview → add the skills. See [docs/usage.md](docs/usage.md#rakazo). |
-| Any MCP client | Register a stdio server: command `npx`, arguments `-y github:SuncNoob/happywan-auteur mcp`, with the two environment variables above. |
+| Any MCP client | Register a stdio server: command `npx`, arguments `-y github:SuncNoob/happywan-auteur mcp`, with `HAPPYWAN_API_KEY` in its environment. |
 | Anything else | Give the agent `skills/happywan-auteur/SKILL.md` and the `references/` folder. Without a shell it writes the same prompt by hand and checks it against the list in `run.md`. |
 
 ### The official HappyWan skills
@@ -113,7 +109,7 @@ npx --yes skills@latest add "https://www.happywan.cn/" --skill happywan-clay-ren
 | Variable | Meaning |
 | --- | --- |
 | `HAPPYWAN_API_KEY` | API key allowed to call the model. `DASHSCOPE_API_KEY` is read when it is not set. |
-| `HAPPYWAN_BASE_URL` | Origin of the API: `https://<WorkspaceId>.<region>.maas.aliyuncs.com`, or a gateway that serves the same paths. |
+| `HAPPYWAN_BASE_URL` | Origin of the API. Defaults to `https://dashscope.aliyuncs.com`. Set it to your workspace address `https://<WorkspaceId>.<region>.maas.aliyuncs.com` when the key is served there, or to a gateway that serves the same paths. |
 | `HAPPYWAN_WORKSPACE_ID`, `HAPPYWAN_REGION` | Used to build the address when no base URL is set. Region defaults to `cn-beijing`. |
 | `HAPPYWAN_UPLOAD_BASE_URL` | Origin used for temporary uploads of large local files. Defaults to the base URL. |
 
@@ -124,7 +120,11 @@ The key is read from the environment only. It is never written to the output fol
 - The plan compiler, the checks, the request shape, polling, downloads, the upload flow and the MCP server are covered by offline tests against a local stand-in for the API (`npm test`).
 - The request shape follows the published HappyWan API reference.
 - The plugin files pass Rakazo's plugin preview parser and Claude Code's `plugin validate`.
-- **Not yet run against the live HappyWan API.** Temporary upload of local video through a workspace address is the part most likely to need adjusting; public URLs avoid it.
+- Run against the live API on 2026-12-08: a text plan ([examples/sheep-moon.json](examples/sheep-moon.json), `happywan-prime`, 5 seconds, 720P, 16:9, with sound and a returned last frame) was submitted, polled and downloaded through the default address. It finished in about two minutes. Three frames from the result:
+
+  ![Three frames of a wool-felt lamb holding a round biscuit up to the moon](docs/media/sheep-moon.jpg)
+
+- **Not yet run live:** first/last frame, reference media, edit and extend plans, temporary upload of local files, and a workspace address. Their request shapes follow the API reference and are tested offline only.
 
 ## Develop
 

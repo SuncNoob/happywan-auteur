@@ -26,14 +26,10 @@ The loop is always: write the plan, run `auteur plan`, read the prompt and fix t
 
 - Node.js 18 or newer.
 - An API key that may call HappyWan. When creating the key in the Model Studio console, add `happywan` (or `happywan-prime`) to the models the key can use.
-- Your workspace address: `https://<WorkspaceId>.<region>.maas.aliyuncs.com`. The key, the address and the model must be in the same region.
+- The API address. The default is `https://dashscope.aliyuncs.com` (Beijing), which serves most keys. If you get `Endpoint.AccessDenied`, the key is not served at the current address: set `HAPPYWAN_BASE_URL` to the other form. The workspace address is `https://<WorkspaceId>.<region>.maas.aliyuncs.com`. The key, the address and the model must be in the same region.
 
 ```bash
 export HAPPYWAN_API_KEY=<your key>
-```
-
-```bash
-export HAPPYWAN_BASE_URL=https://<WorkspaceId>.cn-beijing.maas.aliyuncs.com
 ```
 
 A gateway works too, as long as it serves `/api/v1/services/aigc/video-generation/video-synthesis` and `/api/v1/tasks/<id>`. Checking (`plan`, `looks`, `init`) needs no key.
@@ -272,7 +268,7 @@ npx --yes skills@latest add SuncNoob/happywan-auteur --skill happywan-auteur --y
     "happywan-auteur": {
       "command": "npx",
       "args": ["-y", "github:SuncNoob/happywan-auteur", "mcp"],
-      "env": { "HAPPYWAN_API_KEY": "<your key>", "HAPPYWAN_BASE_URL": "https://<WorkspaceId>.cn-beijing.maas.aliyuncs.com" }
+      "env": { "HAPPYWAN_API_KEY": "<your key>" }
     }
   }
 }
@@ -283,7 +279,7 @@ Tools: `auteur_looks`, `auteur_plan` (free), `auteur_generate` (billed; returns 
 ### Rakazo
 
 1. Open **Integrations**, choose **+ → From GitHub**, paste `https://github.com/SuncNoob/happywan-auteur` and choose **Preview**. The preview lists two skills, `happywan-auteur` with its reference files and the `/auteur` command, and nothing skipped.
-2. Ask the bot to save two command variables, `happywan-api-key` and `happywan-base-url`. It shows two protected cards; afterwards its shell has `$HAPPYWAN_API_KEY` and `$HAPPYWAN_BASE_URL`.
+2. Ask the bot to save a command variable named `happywan-api-key`. It shows a protected card; afterwards its shell has `$HAPPYWAN_API_KEY`. Save `happywan-base-url` the same way when you need a workspace address or a gateway.
 3. The bot's computer needs Node 18+. Where GitHub is slow, have it download `bin/auteur.mjs` and `skills/happywan-auteur/references/looks.json` from `https://cdn.jsdelivr.net/gh/SuncNoob/happywan-auteur@main/` into one folder and run `node auteur.mjs <command>`.
 4. Ask with `/auteur <what to make>`. The bot shows the prompt, settings and media list first and submits after you agree.
 
@@ -309,6 +305,7 @@ Result URLs and task ids last 24 hours on the service, so the runner downloads a
 | Symptom | Cause and fix |
 | --- | --- |
 | `HTTP 401 InvalidApiKey` | Wrong key, or key and address in different regions |
+| `HTTP 403 Endpoint.AccessDenied` | The key is not served at this address; switch `HAPPYWAN_BASE_URL` between `https://dashscope.aliyuncs.com` and the workspace address |
 | `HTTP 401 NOT AUTHORIZED`, `HTTP 404` | Wrong WorkspaceId, or the workspace does not have the model |
 | `HTTP 403 AccessDenied` about model access | The key is not allowed to call the model; add the model to the key in the console |
 | `HTTP 403 Arrearage` | The account is overdue |
