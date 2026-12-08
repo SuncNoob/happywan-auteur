@@ -156,6 +156,8 @@
 
 `direction`：`backward`（从原片结尾往后接，默认）、`forward`（接在原片前面）、`both`（两头都接，写 `before`、`after` 秒数）。单向续写只输出新增的那一段，`duration` 是新增的秒数；双向续写输出包含原片的完整片段，`duration` 是总长。`logline` 和 `shots` 写新增部分发生什么。
 
+编辑和续写任务返回的用量（`task.json` 里的 `usage.duration`）包含原片时长。
+
 ## 编译出的提示词结构
 
 ```text

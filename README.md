@@ -124,7 +124,18 @@ The key is read from the environment only. It is never written to the output fol
 
   ![Three frames of a wool-felt lamb holding a round biscuit up to the moon](docs/media/sheep-moon.jpg)
 
-- **Not yet run live:** first/last frame, reference media, edit and extend plans, temporary upload of local files, and a workspace address. Their request shapes follow the API reference and are tested offline only.
+- The other four tasks were run live the same day, each at 480P with `happywan-prime`, and all succeeded on the first submission:
+  - **frames**: a local image as the first frame (sent inline), 4 seconds. The first frame of the result matched the given image.
+  - **reference**: one reference image and one reference audio clip (both inline), 9:16, 4 seconds. The character kept its look in a new setting.
+  - **edit**: a local source video (temporary upload), a scarf recoloured for the whole clip and a meteor added at 3–5 s. Everything else stayed as it was.
+  - **extend**: the same source extended backward by 4 seconds. The result is only the new clip and starts where the source ends.
+
+  Top row frames, middle row extend, bottom row edit:
+
+  ![Frames from the frames, extend and edit test results](docs/media/live-tasks.jpg)
+
+  These took between one and five minutes. For edit and extend, the reported usage counts the source video as well as the output (10 s and 9 s here).
+- **Not yet run live:** reference video as a motion or camera reference, last frame and first+last frame together, forward and two-way extension, `.mov` output, files above 7 MB for inline kinds, and a workspace address (the test key was refused there).
 
 ## Develop
 
