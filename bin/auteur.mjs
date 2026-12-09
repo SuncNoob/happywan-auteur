@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // happywan-auteur: a director's sheet ("plan") in, a checked HappyWan prompt and request out.
 // One file, no dependencies, Node 18 or newer. `plan` is offline and free; `run` calls the API.
-import { createWriteStream, existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from "node:fs";
+import { createWriteStream, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { Readable } from "node:stream";
@@ -115,9 +115,12 @@ export function looksMarkdown(lang = "zh") {
 // ---------------------------------------------------------------- plan
 
 const isRemote = (src) => /^(https?:\/\/|oss:\/\/|data:)/i.test(src);
+/** `after:<segment>` stands for that segment's last frame; `chain` fills it in. */
+const afterSegment = (src) => /^after:(.+)$/i.exec(src ?? "")?.[1];
 
 function mediaKind(item) {
   if (item.kind) return item.kind;
+  if (afterSegment(item.src)) return "image";
   const data = /^data:(image|video|audio)\//i.exec(item.src ?? "");
   if (data) return data[1].toLowerCase();
   const ext = extname((item.src ?? "").split(/[?#]/)[0]).slice(1).toLowerCase();
@@ -175,7 +178,9 @@ export function normalizePlan(input, options = {}) {
       ? say(role === "first_frame" ? "首帧图" : "尾帧图", role === "first_frame" ? "the first-frame image" : "the last-frame image")
       : `@${say({ image: "图片", video: "视频", audio: "音频" }[kind], { image: "Image", video: "Video", audio: "Audio" }[kind])}${number}`;
     const type = frame ? role : `reference_${kind}`;
-    if (item.src && !isRemote(item.src)) {
+    if (afterSegment(item.src) && role !== "first_frame")
+      add("error", "after_role", `${id}：after: 只能用作首帧（role 为 first_frame）`, `${id}: an after: source can only be the first frame (role first_frame)`);
+    if (item.src && !isRemote(item.src) && !afterSegment(item.src)) {
       const path = resolve(cwd, item.src);
       const ext = extname(path).slice(1).toLowerCase();
       if (!EXTENSIONS[kind].includes(ext))
@@ -608,6 +613,8 @@ export async function generate(input, options = {}) {
     error.issues = result.issues;
     throw error;
   }
+  const waiting = result.plan.media.find((item) => afterSegment(item.src));
+  if (waiting) throw new Error(`${waiting.id} continues from segment ${afterSegment(waiting.src)}; run this plan with the chain command.`);
   const config = options.config ?? clientConfig(options.env);
   const { urls, oss } = await resolveMedia(result.plan, config, { cwd });
   const request = buildRequest(result.plan, result.prompt, urls);
@@ -633,6 +640,113 @@ export async function finish(taskId, dir, config, options = {}) {
   return record;
 }
 
+// ---------------------------------------------------------------- chain
+
+/** Plan files in order: files as given, folders expanded to their .json files sorted by name. */
+export function chainFiles(paths) {
+  return paths.flatMap((path) =>
+    statSync(path).isDirectory()
+      ? readdirSync(path).filter((name) => name.endsWith(".json")).sort((a, b) => a.localeCompare(b, "en", { numeric: true })).map((name) => join(path, name))
+      : [path],
+  );
+}
+
+/**
+ * Runs a long film as segments. A segment whose first frame is `after:<id>` waits for that
+ * segment and starts from its last frame; every other segment is submitted at once, up to
+ * `parallel` running together. Progress is kept in `<out>/chain.json`, so a later call picks up
+ * where the last one stopped and never submits a segment twice. With `wait: false` it makes one
+ * pass (save what finished, submit what is ready) and returns.
+ */
+export async function chain(files, options = {}) {
+  const out = resolve(options.out ?? "out/chain");
+  const parallel = options.parallel ?? 4;
+  const segments = files.map((file) => {
+    const id = basename(file).replace(/\.json$/i, "");
+    const { input, cwd } = readPlan(file);
+    const after = (input.media ?? []).map((item) => afterSegment(item.src)).find(Boolean);
+    return { id, file: resolve(file), input, cwd, after };
+  });
+  const byId = new Map(segments.map((segment) => [segment.id, segment]));
+  const problems = [];
+  if (byId.size !== segments.length) problems.push("Two plan files have the same name; segment names must be unique.");
+  segments.forEach((segment, index) => {
+    if (segment.after && !segments.slice(0, index).some((earlier) => earlier.id === segment.after))
+      problems.push(`${segment.id} continues from ${segment.after}, which is not an earlier segment.`);
+    const result = draft(segment.input, { cwd: segment.cwd });
+    for (const issue of result.issues.filter((entry) => entry.level === "error")) problems.push(`${segment.id}: ${issue.code}: ${issue.message}`);
+  });
+  if (problems.length) throw new Error(`Nothing was submitted.\n${problems.join("\n")}`);
+  // A segment that another continues from must return its last frame.
+  const continued = new Set(segments.map((segment) => segment.after).filter(Boolean));
+
+  mkdirSync(out, { recursive: true });
+  const statePath = join(out, "chain.json");
+  const state = existsSync(statePath) ? JSON.parse(readFileSync(statePath, "utf8")) : { segments: {} };
+  const save = () => writeFileSync(statePath, `${JSON.stringify(state, null, 2)}\n`);
+  const config = options.config ?? clientConfig(options.env);
+  const interval = options.intervalMs ?? 30_000;
+  const deadline = Date.now() + (options.timeoutMs ?? 6 * 60 * 60_000);
+
+  for (;;) {
+    for (const segment of segments) {
+      const entry = state.segments[segment.id];
+      if (!entry?.taskId || DONE.has(entry.status)) continue;
+      const task = await getTask(entry.taskId, config);
+      if (task.status === entry.status && !DONE.has(task.status)) continue;
+      const saved = task.status === "SUCCEEDED" ? await saveResult(task, entry.dir, config, segment.input.output?.format ?? "mp4") : {};
+      Object.assign(entry, { status: task.status, error: task.error, usage: task.usage, ...saved, finishedAt: DONE.has(task.status) ? new Date().toISOString() : undefined });
+      options.onEvent?.(`${segment.id} ${task.status}${task.error ? ` ${task.error}` : ""}`);
+      save();
+    }
+    let running = segments.filter((segment) => ["PENDING", "RUNNING"].includes(state.segments[segment.id]?.status)).length;
+    for (const segment of segments) {
+      if (state.segments[segment.id] || running >= parallel) continue;
+      const before = segment.after ? state.segments[segment.after] : undefined;
+      if (segment.after && before?.status !== "SUCCEEDED") {
+        if (before && DONE.has(before.status)) {
+          state.segments[segment.id] = { status: "BLOCKED", error: `${segment.after} ended ${before.status}` };
+          save();
+        }
+        continue;
+      }
+      if (before && !before.lastFrame) {
+        state.segments[segment.id] = { status: "BLOCKED", error: `${segment.after} returned no last frame` };
+        save();
+        continue;
+      }
+      const input = {
+        ...segment.input,
+        media: (segment.input.media ?? []).map((item) => (afterSegment(item.src) ? { ...item, src: before.lastFrame } : item)),
+        ...(continued.has(segment.id) ? { output: { ...segment.input.output, lastFrame: true } } : {}),
+      };
+      const dir = join(out, segment.id);
+      try {
+        const job = await generate(input, { config, cwd: segment.cwd, out: dir, wait: false });
+        state.segments[segment.id] = { taskId: job.taskId, status: job.status ?? "PENDING", dir, submittedAt: new Date().toISOString() };
+        running++;
+        options.onEvent?.(`${segment.id} submitted ${job.taskId}`);
+      } catch (error) {
+        // Throttled requests create no task: leave the segment for the next pass.
+        if (/^HTTP 429\b/.test(error.message)) {
+          options.onEvent?.(`${segment.id} throttled, will try again`);
+          break;
+        }
+        state.segments[segment.id] = { status: "FAILED", error: error.message };
+        options.onEvent?.(`${segment.id} FAILED ${error.message}`);
+      }
+      save();
+    }
+    const entries = segments.map((segment) => state.segments[segment.id]);
+    const finished = entries.every((entry) => entry && (DONE.has(entry.status) || entry.status === "BLOCKED"));
+    if (finished && entries.every((entry) => entry.status === "SUCCEEDED"))
+      writeFileSync(join(out, "concat.txt"), entries.map((entry) => `file '${entry.video.replaceAll("\\", "/").replaceAll("'", "'\\''")}'`).join("\n") + "\n");
+    if (finished || options.wait === false || Date.now() + interval > deadline)
+      return { out, finished, segments: segments.map((segment) => ({ id: segment.id, ...(state.segments[segment.id] ?? { status: segment.after ? "WAITING" : "QUEUED" }) })) };
+    await sleep(interval);
+  }
+}
+
 function redactMedia(request) {
   const media = request.input.media?.map((item) => (item.url.startsWith("data:") ? { ...item, url: `${item.url.slice(0, item.url.indexOf(",") + 1)}…(${item.url.length} chars)` } : item));
   return { ...request, input: { ...request.input, ...(media ? { media } : {}) } };
@@ -651,6 +765,9 @@ Usage: auteur <command> [options]
                                     submit a plan, wait, and save the video (billed)
   status <task_id> [--out DIR] [--wait] [--format mov]
                                     check a task; save its video once it has succeeded
+  chain <files|folder> [--out DIR] [--no-wait] [--parallel N]
+                                    run a long film as segments; a first frame "after:<segment>"
+                                    starts from that segment's last frame (billed, resumable)
   mcp                               serve the same tools over MCP (stdio)
 
 Environment for run and status:
@@ -668,7 +785,7 @@ function parseArgs(argv) {
     const arg = argv[index];
     if (!arg.startsWith("--")) rest.push(arg);
     else if (arg.startsWith("--no-")) flags[arg.slice(5)] = false;
-    else if (["out", "lang", "task", "look", "timeout", "format", "interval"].includes(arg.slice(2))) flags[arg.slice(2)] = argv[++index];
+    else if (["out", "lang", "task", "look", "timeout", "format", "interval", "parallel"].includes(arg.slice(2))) flags[arg.slice(2)] = argv[++index];
     else flags[arg.slice(2)] = true;
   }
   return { flags, rest };
@@ -752,6 +869,19 @@ async function main(argv) {
     const config = clientConfig();
     const options = { format: flags.format, timeoutMs: flags.wait ? (flags.timeout ? Number(flags.timeout) * 60_000 : undefined) : 0, onPoll: flags.wait ? (task) => process.stderr.write(`${new Date().toISOString().slice(11, 19)} ${task.status}\n`) : undefined };
     return print(await finish(rest[0], flags.out ? resolve(flags.out) : undefined, config, options));
+  }
+  if (command === "chain") {
+    if (!rest.length) throw new Error("Give the plan files, or a folder of them.");
+    const result = await chain(chainFiles(rest), {
+      out: flags.out, wait: flags.wait !== false,
+      parallel: flags.parallel ? Number(flags.parallel) : undefined,
+      intervalMs: flags.interval ? Number(flags.interval) * 1000 : undefined,
+      timeoutMs: flags.timeout ? Number(flags.timeout) * 60_000 : undefined,
+      onEvent: (line) => process.stderr.write(`${new Date().toISOString().slice(11, 19)} ${line}\n`),
+    });
+    print(result);
+    if (result.segments.some((segment) => ["FAILED", "BLOCKED", "CANCELED", "UNKNOWN"].includes(segment.status))) process.exitCode = 1;
+    return;
   }
   if (command === "mcp") return serveMcp();
   throw new Error(`Unknown command: ${command}\n\n${HELP}`);

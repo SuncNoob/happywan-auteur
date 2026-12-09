@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import {
-  LIMITS, MCP_TOOLS, buildRequest, callTool, clientConfig, draft, generate, getTask, handleMcp,
+  LIMITS, MCP_TOOLS, buildRequest, callTool, chain, chainFiles, clientConfig, draft, generate, getTask, handleMcp,
   loadLooks, looksMarkdown, resolveLook, speechSeconds, starterPlan,
 } from "../bin/auteur.mjs";
 
@@ -168,6 +168,57 @@ test("run submits once, polls, and saves the video and last frame", async () => 
   for (const call of rest.filter((entry) => entry.url.startsWith("/files/"))) assert.equal(call.headers.authorization, undefined);
   assert.ok(readFileSync(join(dir, "prompt.txt"), "utf8").includes("橘猫"));
   assert.equal(JSON.parse(readFileSync(join(dir, "task.json"), "utf8")).taskId, "task-1");
+});
+
+test("a chain submits free segments at once, continues from last frames, and resumes without resubmitting", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "auteur-"));
+  const plans = join(dir, "plans");
+  mkdirSync(plans);
+  const write = (name, plan) => writeFileSync(join(plans, `${name}.json`), JSON.stringify(plan));
+  write("s1", { ...text, logline: "车库，夜" });
+  write("s2", { title: "s2", logline: "接着开出车库", media: [{ id: "start", src: "after:s1", role: "first_frame" }], output: { duration: 5, ratio: "auto" } });
+  write("s10", { ...text, logline: "山路，黎明" });
+  const created = [];
+  const finishedTasks = new Set();
+  const api = await fakeApi(({ method, url, body }) => {
+    if (method === "POST" && url.endsWith("/video-synthesis")) {
+      const id = `task-${created.length + 1}`;
+      created.push({ id, body: JSON.parse(body) });
+      return { body: { output: { task_id: id, task_status: "PENDING" } } };
+    }
+    const id = url.split("/").at(-1);
+    if (url.startsWith("/api/v1/tasks/"))
+      return finishedTasks.has(id)
+        ? { body: { output: { task_id: id, task_status: "SUCCEEDED", video_url: `${api.baseUrl}/files/${id}.mp4`, last_frame_url: `${api.baseUrl}/files/${id}.jpg` } } }
+        : { body: { output: { task_id: id, task_status: "RUNNING" } } };
+    if (url.startsWith("/files/")) return { type: "application/octet-stream", body: Buffer.from(`frame of ${id}`) };
+    return { status: 404, body: {} };
+  });
+  const files = chainFiles([plans]);
+  assert.deepEqual(files.map((file) => file.split(/[\\/]/).at(-1)), ["s1.json", "s2.json", "s10.json"]);
+  const out = join(dir, "out");
+  let pass = await chain(files, { config: api.config, out, wait: false });
+  assert.deepEqual(pass.segments.map((segment) => segment.status), ["PENDING", "WAITING", "PENDING"]);
+  assert.equal(created.length, 2);
+  assert.equal(created[0].body.parameters.return_last_frame, true);
+  assert.equal(created[1].body.parameters.return_last_frame, undefined);
+  pass = await chain(files, { config: api.config, out, wait: false });
+  assert.equal(created.length, 2, "a running segment is not submitted again");
+  finishedTasks.add("task-1");
+  pass = await chain(files, { config: api.config, out, wait: false });
+  assert.equal(created.length, 3);
+  const media = created[2].body.input.media;
+  assert.equal(media[0].type, "first_frame");
+  assert.equal(media[0].url, `data:image/jpeg;base64,${Buffer.from("frame of task-1.jpg").toString("base64")}`);
+  finishedTasks.add("task-2").add("task-3");
+  pass = await chain(files, { config: api.config, out, intervalMs: 5 });
+  await api.close();
+  assert.ok(pass.finished);
+  assert.deepEqual(pass.segments.map((segment) => segment.status), ["SUCCEEDED", "SUCCEEDED", "SUCCEEDED"]);
+  assert.equal(readFileSync(join(out, "concat.txt"), "utf8").split("\n").filter(Boolean).length, 3);
+  write("s3", { title: "s3", logline: "x", media: [{ id: "start", src: "after:missing", role: "first_frame" }] });
+  await assert.rejects(chain(chainFiles([plans]), { config: api.config, out, wait: false }), /Nothing was submitted[\s\S]*not an earlier segment/);
+  assert.ok(codes(draft({ ...text, media: [{ id: "x", src: "after:s1" }] }), "error").includes("after_role"));
 });
 
 test("local images are inlined, local video is uploaded, and the request says so", async () => {

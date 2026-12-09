@@ -100,6 +100,7 @@ npx --yes skills@latest add "https://www.happywan.cn/" --skill happywan-clay-ren
 | `auteur plan <file\|-> [--json]` | Check a plan; show its prompt and request | no |
 | `auteur run <file\|-> [--out DIR] [--no-wait] [--timeout MIN]` | Submit, wait, save the video | **yes** |
 | `auteur status <task_id> [--wait] [--out DIR]` | Check a task; save the video once it succeeded | no |
+| `auteur chain <files\|folder> [--out DIR] [--no-wait] [--parallel N]` | Run a long film part by part; `after:<part>` starts from that part's last frame; resumable | **yes** |
 | `auteur mcp` | Serve the tools over MCP (stdio) | — |
 
 `auteur` here is `node bin/auteur.mjs` or `npx -y github:SuncNoob/happywan-auteur`.
@@ -136,7 +137,7 @@ The key is read from the environment only. It is never written to the output fol
 
   These took between one and five minutes. For edit and extend, the reported usage counts the source video as well as the output (10 s and 9 s here).
 - 2026-12-09: the Wuying AI gateway accepts `happywan` and `happywan-prime`, and is now the default address. A 2-second text plan ran through it end to end (submit, poll, download) in about a minute. The gateway has no temporary upload, so local videos need public URLs there.
-- **Not yet run live:** reference video as a motion or camera reference, last frame and first+last frame together, forward and two-way extension, `.mov` output, files above 7 MB for inline kinds, and a workspace address (the test key was refused there).
+- **Not yet run live:** reference video as a motion or camera reference, last frame and first+last frame together, forward and two-way extension, `.mov` output, the `chain` command (tested offline only), files above 7 MB for inline kinds, and a workspace address (the test key was refused there).
 
 ## Develop
 

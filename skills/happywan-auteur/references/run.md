@@ -43,6 +43,7 @@ node <仓库目录>/bin/auteur.mjs <命令>
 | `auteur run plan.json --out out/名字` | 提交、等待、保存成片 | **是** |
 | `auteur run plan.json --no-wait` | 只提交，立即返回任务 id | **是** |
 | `auteur status <task_id> --wait --out out/名字` | 查询任务；成功后保存成片 | 否 |
+| `auteur chain <文件夹> --out out/名字` | 按顺序跑多段长片，接力段用上一段的尾帧，可断点续跑 | **是** |
 
 `plan` 和 `run` 的文件名写 `-` 时从标准输入读导演单。`run` 默认每 15 秒查询一次、最多等 30 分钟，可用 `--timeout 分钟数` 调整。
 
@@ -68,7 +69,7 @@ node <仓库目录>/bin/auteur.mjs <命令>
 1. 在 Integrations 里选 **+ → From GitHub**，粘贴 `https://github.com/SuncNoob/happywan-auteur`，Preview 后添加技能。
 2. 插件默认走无影 AI 网关，直接读命令行里的 `$WUYINGWAN_KEY`。保管库里已有命令变量 `wuyingwan_key` 就不用再设置；没有时让机器人保存它（调用 `request_secret`，类型为 `command`），填网关的 Key。不要在命令里另设 `HAPPYWAN_API_KEY` 或 `HAPPYWAN_BASE_URL`，它们会盖过网关的默认设置。
 3. 机器人的电脑上需要 Node 18+。运行 `npx -y github:SuncNoob/happywan-auteur plan plan.json`；电脑访问 GitHub 慢时，按上面「命令行」一节只下载两个文件再用 `node` 运行。
-4. 机器人的单条命令有时长上限，`run` 的等待会被中途截断（任务本身不受影响）。在这里用 `auteur run plan.json --out <目录> --no-wait` 提交并记下任务 id，再每隔 20–30 秒运行一次 `auteur status <task_id> --out <目录>`，直到状态为 `SUCCEEDED` 或 `FAILED`。不要重新提交。
+4. 机器人的单条命令有时长上限，`run` 的等待会被中途截断（任务本身不受影响）。在这里用 `auteur run plan.json --out <目录> --no-wait` 提交并记下任务 id，再每隔 20–30 秒运行一次 `auteur status <task_id> --out <目录>`，直到状态为 `SUCCEEDED` 或 `FAILED`。不要重新提交。长片用 `auteur chain <文件夹> --out <目录> --no-wait`：每次运行只推进一轮（保存完成的段、提交可以开始的段）就返回，每隔 1–2 分钟再运行同一条命令，直到输出里 `finished` 为 `true`。
 5. 成片保存在机器人电脑的输出目录里，按平时发送文件的方式交给用户。
 
 ## 无命令行环境
@@ -102,9 +103,12 @@ curl "$HAPPYWAN_BASE_URL/api/v1/tasks/<task_id>" -H "Authorization: Bearer $HAPP
 
 ## 超过 45 秒的片子
 
-一次生成最长 45 秒。更长的片子拆成几张导演单：
+一次生成最长 45 秒。更长的片子每段写一张导演单，放进同一个文件夹，文件名按播放顺序排（`01.json`、`02.json`……），再用 `auteur chain <文件夹> --out out/<片名>` 一起跑：
 
-- **尾帧接力**：前一段 `output.lastFrame` 设为 `true`，下一段用 `frames` 任务，把上一段输出目录里的 `last_frame.jpg` 作为 `first_frame`。每张导演单用同一个 `look` 和同样的 `world`。首尾帧不能和参考素材同时用，所以人物外观要靠 `world.subjects` 的文字保持。
+- **只在真正连着的地方接力。** 下一段开头就是上一段最后那个画面接着拍（同一个镜头、车还在原处）时，下一段的首帧写 `{ "id": "prev", "src": "after:01", "role": "first_frame" }`（`01` 是上一段的文件名）。chain 会等上一段完成，自动要它返回尾帧，再用这张尾帧作首帧提交。段落交界本来就是切镜时不要接力：在导演单里写清这一段开始时的状态（人物、车辆位置和朝向、光线），带参考图提交，这样的段会同时跑。接力的段只能一段等一段，所以接力链越短，整部片子越快。
+- 接力段是首帧任务，不能同时带参考图，人物、车辆和画面上的文字只靠首帧和 `world.subjects` 的文字保持，连着接越多段越容易走样。每隔几段放一段带参考图的重新定住外观；个别画面文字出错时，用 `edit` 任务只改那一处。
+- 进度记在 `<输出目录>/chain.json`。同一条命令再运行一次会从上次停下的地方继续，已提交的段不会再提交。默认最多同时跑 4 段，用 `--parallel` 调整；网关限流时那一段留到下一轮再提交。
+- 全部成功后输出目录里有 `concat.txt`，可以直接拼接：`ffmpeg -f concat -safe 0 -i concat.txt -c copy film.mp4`。
 - **续写**：用 `extend` 任务以上一段成片为原片往后接；可以同时带人物参考图。单向续写只输出新增的一段，最后把各段按顺序拼接。
 - 每段结尾停在一个稳定的画面上（人物站定、镜头落幅），下一段更容易接。
 

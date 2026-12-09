@@ -100,6 +100,7 @@ npx --yes skills@latest add "https://www.happywan.cn/" --skill happywan-clay-ren
 | `auteur plan <文件\|-> [--json]` | 检查导演单，显示提示词与请求 | 否 |
 | `auteur run <文件\|-> [--out 目录] [--no-wait] [--timeout 分钟]` | 提交、等待、保存成片 | **是** |
 | `auteur status <task_id> [--wait] [--out 目录]` | 查询任务，成功后保存成片 | 否 |
+| `auteur chain <文件\|文件夹> [--out 目录] [--no-wait] [--parallel N]` | 按顺序跑多段长片；`after:<段名>` 用那一段的尾帧作首帧；可断点续跑 | **是** |
 | `auteur mcp` | 以 MCP（stdio）提供工具 | — |
 
 这里的 `auteur` 指 `node bin/auteur.mjs` 或 `npx -y github:SuncNoob/happywan-auteur`。
@@ -136,7 +137,7 @@ Key 只从环境变量读取，不会写进输出目录，报错信息里也会�
 
   四条耗时在一到五分钟之间。编辑和续写返回的用量把原片时长也算在内（这里分别是 10 秒和 9 秒）。
 - 2026-12-09：无影 AI 网关已支持 `happywan` 和 `happywan-prime`，现在是默认地址。一条 2 秒的文生视频导演单经网关完整跑通（提交、轮询、下载），约一分钟。网关没有临时上传，走网关时本地视频要改用公网地址。
-- **尚未在真实接口上跑过：** 用参考视频控制动作或运镜、尾帧以及首尾帧同时使用、向前和双向续写、`.mov` 输出、超过 7 MB 的图片或音频，以及业务空间地址（测试用的 Key 在该地址上被拒绝）。
+- **尚未在真实接口上跑过：** 用参考视频控制动作或运镜、尾帧以及首尾帧同时使用、向前和双向续写、`.mov` 输出、`chain` 命令（只做过离线测试）、超过 7 MB 的图片或音频，以及业务空间地址（测试用的 Key 在该地址上被拒绝）。
 
 ## 开发
 

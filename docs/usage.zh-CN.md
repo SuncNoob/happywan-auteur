@@ -292,19 +292,21 @@ auteur looks hk-neon
 
 ## 超过 45 秒的片子
 
-一次生成最长 45 秒。更长的片子拆成几张导演单，有两种接法：
+一次生成最长 45 秒。更长的片子每段写一张导演单，放进同一个文件夹，文件名按播放顺序排（`01.json`、`02.json`……），用 `chain` 一起跑：
 
-**尾帧接力。** 前一段要求返回尾帧，后一段把它当首帧：
-
-```json
-{ "output": { "duration": 30, "lastFrame": true } }
+```bash
+auteur chain plans --out out/film
 ```
 
+**尾帧接力。** 下一段开头就是上一段最后那个画面接着拍时，下一段的首帧写成 `after:` 加上一段的文件名，chain 会等上一段完成、取它的尾帧作首帧：
+
 ```json
-{ "media": [{ "id": "prev", "src": "../out/part1/last_frame.jpg", "role": "first_frame" }] }
+{ "media": [{ "id": "prev", "src": "after:01", "role": "first_frame" }] }
 ```
 
-每一段用同一个 `look` 和同样的 `world`。首尾帧不能和参考素材一起用，所以人物外观靠 `world.subjects` 的文字保持一致。
+段落交界本来就是切镜时不要接力：写清这一段开始时的状态，带参考图提交，这些段会同时跑。接力的段只能一段等一段，接力链越短，整部片子越快。首尾帧不能和参考素材一起用，接力段的人物外观只靠首帧和 `world.subjects` 的文字保持，所以每隔几段放一段带参考图的重新定住外观。每一段用同一个 `look` 和同样的 `world`。
+
+chain 把进度记在输出目录的 `chain.json`，再运行一次同一条命令会接着上次继续，不会重复提交；加 `--no-wait` 时只推进一轮就返回，适合单条命令有时长上限的机器人。全部成功后用输出目录里的 `concat.txt` 拼接：`ffmpeg -f concat -safe 0 -i concat.txt -c copy film.mp4`。
 
 **续写。** 用 `extend` 任务以上一段成片为原片往后接，可以带人物参考图。单向续写只输出新增的一段，最后把各段按顺序拼起来（例如用 ffmpeg 的 concat）。
 
@@ -414,7 +416,7 @@ https://cdn.jsdelivr.net/gh/SuncNoob/happywan-auteur@main/skills/happywan-auteur
 做视频时使用 happywan-auteur 技能。
 1. 每次都先运行 auteur plan，有 error 不得提交。
 2. 提交前把提示词、模型、时长、画幅、分辨率发给我，等我回复「生成」。
-3. 用 auteur run --no-wait 提交，再用 auteur status <任务id> --out <目录> 每 30 秒查一次，不得重新提交。
+3. 用 auteur run --no-wait 提交，再用 auteur status <任务id> --out <目录> 每 30 秒查一次，不得重新提交。长片用 auteur chain <文件夹> --out <目录> --no-wait，每 1–2 分钟运行一次，直到 finished 为 true。
 4. 失败时把 task.json 里的 error 原文发给我，然后停止。
 ```
 

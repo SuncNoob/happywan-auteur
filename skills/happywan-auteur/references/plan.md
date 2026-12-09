@@ -60,7 +60,7 @@
 | 字段 | 说明 |
 | --- | --- |
 | `id` | 字母开头的短名，文字里用 `@id` 引用 |
-| `src` | 本地路径（相对导演单所在目录）、`http(s)://` 地址、`oss://` 地址或 data URI |
+| `src` | 本地路径（相对导演单所在目录）、`http(s)://` 地址、`oss://` 地址或 data URI；在 `chain` 里，首帧可写 `after:<段名>`，表示用那一段的尾帧 |
 | `kind` | `image`、`video`、`audio`；能从扩展名看出时不用写 |
 | `role` | `reference`（默认）、`first_frame`、`last_frame`、`source`（被编辑或被续写的原片） |
 | `use` | 这份素材参考什么、用在谁身上、用在哪些镜头 |

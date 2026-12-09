@@ -229,15 +229,21 @@ Errors, which block submission: `duration`, `ratio`, `resolution`, `format`, `fr
 
 ## Longer than 45 seconds
 
-One generation is at most 45 seconds. Split a longer piece into several plans.
+One generation is at most 45 seconds. Write one plan per part, put them in one folder named in playing order (`01.json`, `02.json`, …), and run them together:
 
-**Chain by last frame.** Ask the first part for its last frame with `"output": { "lastFrame": true }`, then start the next part from it:
-
-```json
-{ "media": [{ "id": "prev", "src": "../out/part1/last_frame.jpg", "role": "first_frame" }] }
+```bash
+auteur chain plans --out out/film
 ```
 
-Use the same `look` and `world` in every part. Frames cannot be combined with references, so character appearance has to be held by the text in `world.subjects`.
+**Chain by last frame.** When a part opens on the very frame the previous one ends on, make its first frame `after:` plus the previous file's name. `chain` waits for that part, asks it for its last frame, and starts the next part from it:
+
+```json
+{ "media": [{ "id": "prev", "src": "after:01", "role": "first_frame" }] }
+```
+
+Where the story cuts between parts anyway, do not chain: describe the opening state in the plan and keep the reference images, and those parts run at the same time. Chained parts run one after another, so the shorter the chains, the sooner the film is done. Frames cannot be combined with references, so a chained part holds characters only through its first frame and the text in `world.subjects`; put a part with references every few parts to pin the look again. Use the same `look` and `world` in every part.
+
+`chain` keeps its progress in `chain.json` in the output folder: running the same command again carries on and never submits a part twice. With `--no-wait` it makes one pass and returns, which suits agents with a time limit per command. When every part has succeeded, join them with the `concat.txt` it writes: `ffmpeg -f concat -safe 0 -i concat.txt -c copy film.mp4`.
 
 **Extend.** Use an `extend` plan with the previous result as the source; it can carry character reference images. A one-way extension returns only the new clip, so join the parts afterwards.
 
