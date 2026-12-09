@@ -12,7 +12,7 @@
 
 | 变量 | 说明 |
 | --- | --- |
-| `HAPPYWAN_API_KEY` | 对应接口地址、有 HappyWan 调用权限的 API Key。未设置时读 `DASHSCOPE_API_KEY` |
+| `HAPPYWAN_API_KEY` | 对应接口地址、有 HappyWan 调用权限的 API Key。未设置时依次读 `WUYINGWAN_KEY`（无影 AI 网关的 Key）、`DASHSCOPE_API_KEY` |
 | `HAPPYWAN_BASE_URL` | 接口地址的主机部分，默认是无影 AI 网关 `https://wyaigw-route-cn-shanghai.wuyinggw.com`。直接用百炼的 Key 时设为 `https://dashscope.aliyuncs.com`，或该 Key 的业务空间地址 `https://<WorkspaceId>.<地域>.maas.aliyuncs.com` |
 | `HAPPYWAN_WORKSPACE_ID`、`HAPPYWAN_REGION` | 没设 `HAPPYWAN_BASE_URL` 时用这两项拼出业务空间地址；地域默认 `cn-beijing` |
 | `HAPPYWAN_UPLOAD_BASE_URL` | 本地大文件临时上传所用的地址，默认与接口地址相同。无影 AI 网关没有临时存储：走网关时，视频以及超过 7 MB 的图片和音频都要用公网地址 |
@@ -66,7 +66,7 @@ node <仓库目录>/bin/auteur.mjs <命令>
 ## 在 Rakazo 里
 
 1. 在 Integrations 里选 **+ → From GitHub**，粘贴 `https://github.com/SuncNoob/happywan-auteur`，Preview 后添加技能。
-2. 让机器人保存命令变量 `happywan-api-key`（它会调用 `request_secret`，类型为 `command`），机器人的命令行里就有 `$HAPPYWAN_API_KEY`。插件默认走无影 AI 网关，这里存网关的 Key；只有改走别的地址时才保存 `happywan-base-url`。
+2. 插件默认走无影 AI 网关，直接读命令行里的 `$WUYINGWAN_KEY`。保管库里已有命令变量 `wuyingwan_key` 就不用再设置；没有时让机器人保存它（调用 `request_secret`，类型为 `command`），填网关的 Key。不要在命令里另设 `HAPPYWAN_API_KEY` 或 `HAPPYWAN_BASE_URL`，它们会盖过网关的默认设置。
 3. 机器人的电脑上需要 Node 18+。运行 `npx -y github:SuncNoob/happywan-auteur plan plan.json`；电脑访问 GitHub 慢时，按上面「命令行」一节只下载两个文件再用 `node` 运行。
 4. 机器人的单条命令有时长上限，`run` 的等待会被中途截断（任务本身不受影响）。在这里用 `auteur run plan.json --out <目录> --no-wait` 提交并记下任务 id，再每隔 20–30 秒运行一次 `auteur status <task_id> --out <目录>`，直到状态为 `SUCCEEDED` 或 `FAILED`。不要重新提交。
 5. 成片保存在机器人电脑的输出目录里，按平时发送文件的方式交给用户。

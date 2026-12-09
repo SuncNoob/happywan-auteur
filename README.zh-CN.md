@@ -108,7 +108,7 @@ npx --yes skills@latest add "https://www.happywan.cn/" --skill happywan-clay-ren
 
 | 变量 | 含义 |
 | --- | --- |
-| `HAPPYWAN_API_KEY` | 对应接口地址、有模型调用权限的 API Key。未设置时读 `DASHSCOPE_API_KEY`。 |
+| `HAPPYWAN_API_KEY` | 对应接口地址、有模型调用权限的 API Key。未设置时依次读 `WUYINGWAN_KEY`（无影 AI 网关的 Key）、`DASHSCOPE_API_KEY`。 |
 | `HAPPYWAN_BASE_URL` | 接口地址的主机部分，默认是无影 AI 网关 `https://wyaigw-route-cn-shanghai.wuyinggw.com`。直接用阿里云百炼的 Key 时设为 `https://dashscope.aliyuncs.com`，Key 只在业务空间地址上可用时设为 `https://<WorkspaceId>.<地域>.maas.aliyuncs.com`。提供相同路径的其他网关也可以。 |
 | `HAPPYWAN_WORKSPACE_ID`、`HAPPYWAN_REGION` | 没设接口地址时用它们拼出地址，地域默认 `cn-beijing`。 |
 | `HAPPYWAN_UPLOAD_BASE_URL` | 本地大文件临时上传所用的地址，默认与接口地址相同。无影 AI 网关没有临时存储：走网关时，视频以及超过 7 MB 的图片和音频都要填公网地址。 |

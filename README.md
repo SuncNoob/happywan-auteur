@@ -108,7 +108,7 @@ npx --yes skills@latest add "https://www.happywan.cn/" --skill happywan-clay-ren
 
 | Variable | Meaning |
 | --- | --- |
-| `HAPPYWAN_API_KEY` | API key for that address that may call the model. `DASHSCOPE_API_KEY` is read when it is not set. |
+| `HAPPYWAN_API_KEY` | API key for that address that may call the model. When it is not set, `WUYINGWAN_KEY` (a Wuying AI gateway key) and then `DASHSCOPE_API_KEY` are read. |
 | `HAPPYWAN_BASE_URL` | Origin of the API. Defaults to the Wuying AI gateway, `https://wyaigw-route-cn-shanghai.wuyinggw.com`. For a Model Studio key use `https://dashscope.aliyuncs.com`, or its workspace address `https://<WorkspaceId>.<region>.maas.aliyuncs.com` when the key is served only there. Any gateway that serves the same paths works. |
 | `HAPPYWAN_WORKSPACE_ID`, `HAPPYWAN_REGION` | Used to build the address when no base URL is set. Region defaults to `cn-beijing`. |
 | `HAPPYWAN_UPLOAD_BASE_URL` | Origin used for temporary uploads of large local files. Defaults to the base URL. The Wuying AI gateway has no temporary storage: there, give every video, and any image or audio file over 7 MB, as a public URL. |

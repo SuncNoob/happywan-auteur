@@ -32,7 +32,7 @@ The loop is always: write the plan, run `auteur plan`, read the prompt and fix t
 export HAPPYWAN_API_KEY=<your key>
 ```
 
-A gateway works too, as long as it serves `/api/v1/services/aigc/video-generation/video-synthesis` and `/api/v1/tasks/<id>`. Checking (`plan`, `looks`, `init`) needs no key.
+With `WUYINGWAN_KEY` (a Wuying AI gateway key) already set, `HAPPYWAN_API_KEY` is not needed: the plugin reads it directly. Another gateway works too, as long as it serves `/api/v1/services/aigc/video-generation/video-synthesis` and `/api/v1/tasks/<id>`. Checking (`plan`, `looks`, `init`) needs no key.
 
 ## A first video
 
@@ -279,7 +279,7 @@ Tools: `auteur_looks`, `auteur_plan` (free), `auteur_generate` (billed; returns 
 ### Rakazo
 
 1. Open **Integrations**, choose **+ → From GitHub**, paste `https://github.com/SuncNoob/happywan-auteur` and choose **Preview**. The preview lists two skills, `happywan-auteur` with its reference files and the `/auteur` command, and nothing skipped.
-2. Ask the bot to save a command variable named `happywan-api-key`. It shows a protected card; afterwards its shell has `$HAPPYWAN_API_KEY`. The plugin uses the Wuying AI gateway by default, so this is the gateway's key. Save `happywan-base-url` the same way only when the bot should use another address.
+2. The plugin uses the Wuying AI gateway by default and reads the gateway key from `$WUYINGWAN_KEY`. If the vault already has a command variable `wuyingwan_key`, nothing else is needed. Otherwise ask the bot to save one under that name; it shows a protected card for the gateway key. Don't set `HAPPYWAN_API_KEY` or `HAPPYWAN_BASE_URL` for the bot: they override the gateway defaults.
 3. The bot's computer needs Node 18+. Where GitHub is slow, have it download `bin/auteur.mjs` and `skills/happywan-auteur/references/looks.json` from `https://cdn.jsdelivr.net/gh/SuncNoob/happywan-auteur@main/` into one folder and run `node auteur.mjs <command>`.
 4. Ask with `/auteur <what to make>`. The bot shows the prompt, settings and media list first and submits after you agree.
 5. A bot's single command has a time limit, so the wait inside `run` gets cut off while the task itself carries on. The skill tells the bot to submit with `run --no-wait` and then check with `status`, never to submit again.

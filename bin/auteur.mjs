@@ -461,11 +461,12 @@ export function draft(input, options) {
 // ---------------------------------------------------------------- client
 
 export function clientConfig(env = process.env) {
-  const apiKey = env.HAPPYWAN_API_KEY || env.DASHSCOPE_API_KEY;
+  // WUYINGWAN_KEY is the gateway key under the name a Wuying setup already gives it.
+  const apiKey = env.HAPPYWAN_API_KEY || env.WUYINGWAN_KEY || env.DASHSCOPE_API_KEY;
   const workspace = env.HAPPYWAN_WORKSPACE_ID;
   // A Model Studio key is served at the shared Beijing address or only at its workspace address.
   const raw = env.HAPPYWAN_BASE_URL || (workspace ? `https://${workspace}.${env.HAPPYWAN_REGION || "cn-beijing"}.maas.aliyuncs.com` : DEFAULT_BASE_URL);
-  if (!apiKey) throw new Error("Set HAPPYWAN_API_KEY (or DASHSCOPE_API_KEY) to a key that may call the model.");
+  if (!apiKey) throw new Error("Set HAPPYWAN_API_KEY (or WUYINGWAN_KEY, DASHSCOPE_API_KEY) to a key that may call the model.");
   const trim = (url) => url.replace(/\/+$/, "").replace(/\/(compatible-mode\/)?v1$/, "").replace(/\/api$/, "");
   const baseUrl = trim(raw);
   if (!/^https?:\/\/[^/?#@]+$/.test(baseUrl)) throw new Error("HAPPYWAN_BASE_URL must be an http(s) origin, such as https://<workspace>.cn-beijing.maas.aliyuncs.com");
@@ -653,7 +654,7 @@ Usage: auteur <command> [options]
   mcp                               serve the same tools over MCP (stdio)
 
 Environment for run and status:
-  HAPPYWAN_API_KEY       API key for that address (DASHSCOPE_API_KEY also works)
+  HAPPYWAN_API_KEY       API key for that address (WUYINGWAN_KEY, then DASHSCOPE_API_KEY, when unset)
   HAPPYWAN_BASE_URL      API origin. Default: the Wuying AI gateway, https://wyaigw-route-cn-shanghai.wuyinggw.com
                          For a Model Studio key: https://dashscope.aliyuncs.com, or its workspace
                          address https://<WorkspaceId>.<region>.maas.aliyuncs.com

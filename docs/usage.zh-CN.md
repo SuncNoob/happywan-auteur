@@ -47,7 +47,9 @@ node bin/auteur.mjs <命令>
 export HAPPYWAN_API_KEY=<你的 Key>
 ```
 
-通过网关调用时，把 `HAPPYWAN_BASE_URL` 换成网关地址即可，只要它提供 `/api/v1/services/aigc/video-generation/video-synthesis` 和 `/api/v1/tasks/<id>` 这两个路径。
+已经有 `WUYINGWAN_KEY`（无影 AI 网关的 Key）时不用再设 `HAPPYWAN_API_KEY`，插件会直接读它。
+
+用其他网关时，把 `HAPPYWAN_BASE_URL` 换成它的地址即可，只要它提供 `/api/v1/services/aigc/video-generation/video-synthesis` 和 `/api/v1/tasks/<id>` 这两个路径。
 
 只做检查（`plan`、`looks`、`init`）不需要 Key。
 
@@ -379,13 +381,13 @@ npx --yes skills@latest add SuncNoob/happywan-auteur --skill happywan-auteur --y
 
 **1. 安装插件。** 打开 **Integrations**，选 **+ → From GitHub**，粘贴 `https://github.com/SuncNoob/happywan-auteur`，点 **Preview**。预览里会有两项技能：`happywan-auteur`（含五份参考文件）和 `/auteur` 命令，没有被跳过的部分。添加后所有机器人都能用。
 
-**2. 给机器人一个命令变量。** 对机器人说：
+**2. 给机器人网关的 Key。** 插件默认走无影 AI 网关，直接读命令行里的 `$WUYINGWAN_KEY`。保管库里已有命令变量 `wuyingwan_key` 就不用再做什么。没有时对机器人说：
 
 ```text
-请保存一个命令变量：happywan-api-key
+请保存一个命令变量：wuyingwan_key
 ```
 
-它会弹出一张受保护的卡片，填入 Key。之后机器人的命令行里就有 `$HAPPYWAN_API_KEY`，值不会出现在对话和模型输入里。插件默认走无影 AI 网关，所以这里填网关的 Key。只有要让机器人改走别的地址时，才用同样的办法保存 `happywan-base-url`。
+它会弹出一张受保护的卡片，填入网关的 Key，值不会出现在对话和模型输入里。不要给机器人另设 `HAPPYWAN_API_KEY` 或 `HAPPYWAN_BASE_URL`，它们会盖过网关的默认设置。
 
 **3. 确认机器人的电脑有 Node 18+。** 没有就让它装一个。电脑访问 GitHub 慢时，让它只下载两个文件放进同一个目录：
 
