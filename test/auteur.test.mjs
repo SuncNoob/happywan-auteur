@@ -207,7 +207,8 @@ test("the client is configured from the environment", () => {
   assert.equal(clientConfig({ HAPPYWAN_API_KEY: "k", HAPPYWAN_WORKSPACE_ID: "ws-1" }).baseUrl, "https://ws-1.cn-beijing.maas.aliyuncs.com");
   assert.equal(clientConfig({ DASHSCOPE_API_KEY: "k", HAPPYWAN_BASE_URL: "https://gw.example.com/compatible-mode/v1/" }).baseUrl, "https://gw.example.com");
   assert.throws(() => clientConfig({ HAPPYWAN_BASE_URL: "https://x.test" }), /HAPPYWAN_API_KEY/);
-  assert.equal(clientConfig({ HAPPYWAN_API_KEY: "k" }).baseUrl, "https://dashscope.aliyuncs.com");
+  assert.equal(clientConfig({ HAPPYWAN_API_KEY: "k" }).baseUrl, "https://wyaigw-route-cn-shanghai.wuyinggw.com");
+  assert.equal(clientConfig({ HAPPYWAN_API_KEY: "k", HAPPYWAN_BASE_URL: "https://wyaigw-route-cn-shanghai.wuyinggw.com/v1" }).baseUrl, "https://wyaigw-route-cn-shanghai.wuyinggw.com");
   assert.throws(() => clientConfig({ HAPPYWAN_API_KEY: "k", HAPPYWAN_BASE_URL: "https://user:pw@x.test" }), /origin/);
 });
 
@@ -237,4 +238,16 @@ test("every plan shown in the docs compiles without errors", () => {
     }
   }
   assert.ok(plans >= 10);
+});
+
+test("an address without temporary storage asks for a public URL instead", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "auteur-"));
+  writeFileSync(join(dir, "move.mp4"), Buffer.from("fake video"));
+  const api = await fakeApi(({ url }) => (url.startsWith("/api/v1/uploads") ? { status: 404, body: "", type: "text/plain" } : { body: { output: { task_id: "t", task_status: "PENDING" } } }));
+  await assert.rejects(
+    generate({ logline: "@move", media: [{ id: "move", src: "move.mp4", use: "动作" }] }, { config: api.config, cwd: dir, out: join(dir, "out"), wait: false }),
+    /move\.mp4 needs a temporary upload.*public http\(s\) URL/,
+  );
+  assert.equal(api.calls.filter((call) => call.url.endsWith("/video-synthesis")).length, 0);
+  await api.close();
 });

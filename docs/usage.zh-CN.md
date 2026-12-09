@@ -40,8 +40,8 @@ node bin/auteur.mjs <命令>
 ## 准备
 
 - Node.js 18 或更新版本。
-- 一把有 HappyWan 调用权限的 API Key。在阿里云百炼控制台创建 Key 时，需要把 `happywan`（或 `happywan-prime`）加进这把 Key 可用的模型里。
-- 接口地址。默认是 `https://dashscope.aliyuncs.com`（北京地域），多数 Key 直接可用。如果报 `Endpoint.AccessDenied`，说明这把 Key 不在当前地址上提供服务，把 `HAPPYWAN_BASE_URL` 换成另一种：业务空间地址是 `https://<WorkspaceId>.<地域>.maas.aliyuncs.com`，WorkspaceId 在百炼控制台的业务空间里。Key、地址和模型必须在同一地域。
+- 一把能调用 HappyWan 的 API Key，与所用的接口地址对应。
+- 接口地址。默认是无影 AI 网关 `https://wyaigw-route-cn-shanghai.wuyinggw.com`，配网关的 Key。想直接用阿里云百炼的 Key，就设 `HAPPYWAN_BASE_URL=https://dashscope.aliyuncs.com`；如果报 `Endpoint.AccessDenied`，改用这把 Key 的业务空间地址 `https://<WorkspaceId>.<地域>.maas.aliyuncs.com`。百炼的 Key 需要在可用模型里加上 `happywan`（或 `happywan-prime`），Key、地址和模型必须在同一地域。
 
 ```bash
 export HAPPYWAN_API_KEY=<你的 Key>
@@ -207,7 +207,7 @@ auteur looks hk-neon
 
 各类参考的 `use` 写法见 [plan.md 的对照表](../skills/happywan-auteur/references/plan.md#reference参考生视频)。包括：人物与场景、图里的局部、动作与运镜、白模预演、色彩光影与画风、宫格关键帧、故事板、商品详情图与说明书、音色与配乐、多段视频中间补齐。
 
-本地文件怎么传：7 MB 以内的图片和音频随请求内嵌发送；更大的文件和本地视频会先传到账号的临时存储（48 小时后自动删除）。正式使用建议把素材放到自己的对象存储，在 `src` 里填公网地址。
+本地文件怎么传：7 MB 以内的图片和音频随请求内嵌发送；更大的文件和本地视频需要临时上传，只有直接用百炼时才有（48 小时后自动删除）。**无影 AI 网关没有临时存储**，走网关时，视频以及超过 7 MB 的图片和音频都要先放到自己的对象存储，在 `src` 里填公网地址。
 
 ### edit：编辑已有视频
 
@@ -385,7 +385,7 @@ npx --yes skills@latest add SuncNoob/happywan-auteur --skill happywan-auteur --y
 请保存一个命令变量：happywan-api-key
 ```
 
-它会弹出一张受保护的卡片，填入 Key。之后机器人的命令行里就有 `$HAPPYWAN_API_KEY`，值不会出现在对话和模型输入里。需要走业务空间地址或网关时，再用同样的办法保存 `happywan-base-url`。
+它会弹出一张受保护的卡片，填入 Key。之后机器人的命令行里就有 `$HAPPYWAN_API_KEY`，值不会出现在对话和模型输入里。插件默认走无影 AI 网关，所以这里填网关的 Key。只有要让机器人改走别的地址时，才用同样的办法保存 `happywan-base-url`。
 
 **3. 确认机器人的电脑有 Node 18+。** 没有就让它装一个。电脑访问 GitHub 慢时，让它只下载两个文件放进同一个目录：
 
@@ -438,7 +438,9 @@ https://cdn.jsdelivr.net/gh/SuncNoob/happywan-auteur@main/skills/happywan-auteur
 | 现象 | 原因与处理 |
 | --- | --- |
 | `Set HAPPYWAN_API_KEY …` | 没设置 Key |
-| `HTTP 403 Endpoint.AccessDenied` | 这把 Key 不在当前地址上提供服务。把 `HAPPYWAN_BASE_URL` 在 `https://dashscope.aliyuncs.com` 和业务空间地址之间换一下 |
+| 默认地址上报 `HTTP 401` | 这不是无影 AI 网关的 Key。用百炼的 Key 时，设 `HAPPYWAN_BASE_URL=https://dashscope.aliyuncs.com` |
+| `HTTP 403 Endpoint.AccessDenied` | 这把百炼 Key 不在当前地址上提供服务。把 `HAPPYWAN_BASE_URL` 在 `https://dashscope.aliyuncs.com` 和业务空间地址之间换一下 |
+| `… needs a temporary upload, which this address does not offer` | 网关没有临时存储。把文件放到公网地址，在 `src` 里填这个地址 |
 | `HTTP 401 InvalidApiKey` | Key 不对，或 Key 和地址不在同一地域 |
 | `HTTP 401 NOT AUTHORIZED`、`HTTP 404` | WorkspaceId 不对，或该空间没有这个模型 |
 | `HTTP 403 AccessDenied`，提示无模型权限 | 这把 Key 没有被授权调用所选模型。在控制台把模型加进 Key 的可用模型 |

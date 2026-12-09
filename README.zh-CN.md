@@ -33,7 +33,7 @@ npx -y github:SuncNoob/happywan-auteur looks
 git clone https://github.com/SuncNoob/happywan-auteur && cd happywan-auteur && node bin/auteur.mjs plan examples/rain-alley.json
 ```
 
-要真正生成，设置一把有模型调用权限的 Key：
+要真正生成，设置一把无影 AI 网关（默认地址）的 Key，并确认它能调用这个模型：
 
 ```bash
 export HAPPYWAN_API_KEY=<你的 Key>
@@ -108,10 +108,10 @@ npx --yes skills@latest add "https://www.happywan.cn/" --skill happywan-clay-ren
 
 | 变量 | 含义 |
 | --- | --- |
-| `HAPPYWAN_API_KEY` | 有模型调用权限的 API Key。未设置时读 `DASHSCOPE_API_KEY`。 |
-| `HAPPYWAN_BASE_URL` | 接口地址的主机部分，默认 `https://dashscope.aliyuncs.com`。Key 只在业务空间地址上可用时，设为 `https://<WorkspaceId>.<地域>.maas.aliyuncs.com`；也可以是提供相同路径的网关。 |
+| `HAPPYWAN_API_KEY` | 对应接口地址、有模型调用权限的 API Key。未设置时读 `DASHSCOPE_API_KEY`。 |
+| `HAPPYWAN_BASE_URL` | 接口地址的主机部分，默认是无影 AI 网关 `https://wyaigw-route-cn-shanghai.wuyinggw.com`。直接用阿里云百炼的 Key 时设为 `https://dashscope.aliyuncs.com`，Key 只在业务空间地址上可用时设为 `https://<WorkspaceId>.<地域>.maas.aliyuncs.com`。提供相同路径的其他网关也可以。 |
 | `HAPPYWAN_WORKSPACE_ID`、`HAPPYWAN_REGION` | 没设接口地址时用它们拼出地址，地域默认 `cn-beijing`。 |
-| `HAPPYWAN_UPLOAD_BASE_URL` | 本地大文件临时上传所用的地址，默认与接口地址相同。 |
+| `HAPPYWAN_UPLOAD_BASE_URL` | 本地大文件临时上传所用的地址，默认与接口地址相同。无影 AI 网关没有临时存储：走网关时，视频以及超过 7 MB 的图片和音频都要填公网地址。 |
 
 Key 只从环境变量读取，不会写进输出目录，报错信息里也会被去掉。
 
@@ -135,6 +135,7 @@ Key 只从环境变量读取，不会写进输出目录，报错信息里也会�
   ![首尾帧、续写、编辑三条测试成片的画面](docs/media/live-tasks.jpg)
 
   四条耗时在一到五分钟之间。编辑和续写返回的用量把原片时长也算在内（这里分别是 10 秒和 9 秒）。
+- 2026-12-09：无影 AI 网关已支持 `happywan` 和 `happywan-prime`，现在是默认地址。一条 2 秒的文生视频导演单经网关完整跑通（提交、轮询、下载），约一分钟。网关没有临时上传，走网关时本地视频要改用公网地址。
 - **尚未在真实接口上跑过：** 用参考视频控制动作或运镜、尾帧以及首尾帧同时使用、向前和双向续写、`.mov` 输出、超过 7 MB 的图片或音频，以及业务空间地址（测试用的 Key 在该地址上被拒绝）。
 
 ## 开发

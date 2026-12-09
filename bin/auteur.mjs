@@ -39,7 +39,9 @@ const MIME = {
 };
 /** Images and audio up to this size travel inside the request; larger files and all video are uploaded. */
 const INLINE_MAX_BYTES = 7 * 1024 * 1024;
-const DEFAULT_BASE_URL = "https://dashscope.aliyuncs.com";
+/** The Wuying AI gateway serves the same paths as Model Studio; Model Studio itself is the alternative. */
+const DEFAULT_BASE_URL = "https://wyaigw-route-cn-shanghai.wuyinggw.com";
+const MODEL_STUDIO_URL = "https://dashscope.aliyuncs.com";
 const TASK_TYPE = { text: "auto", frames: "auto", reference: "reference", edit: "edit", extend: "extend" };
 /** Words the guide says to replace with something visible. */
 const VAGUE = /电影感|高级感|大片感|很有张力|氛围感拉满|8K|超写实|照片级|masterpiece|cinematic|ultra[- ]?realistic|photorealistic/gi;
@@ -461,7 +463,7 @@ export function draft(input, options) {
 export function clientConfig(env = process.env) {
   const apiKey = env.HAPPYWAN_API_KEY || env.DASHSCOPE_API_KEY;
   const workspace = env.HAPPYWAN_WORKSPACE_ID;
-  // Some keys are served by the shared Beijing address, others only by their workspace address.
+  // A Model Studio key is served at the shared Beijing address or only at its workspace address.
   const raw = env.HAPPYWAN_BASE_URL || (workspace ? `https://${workspace}.${env.HAPPYWAN_REGION || "cn-beijing"}.maas.aliyuncs.com` : DEFAULT_BASE_URL);
   if (!apiKey) throw new Error("Set HAPPYWAN_API_KEY (or DASHSCOPE_API_KEY) to a key that may call the model.");
   const trim = (url) => url.replace(/\/+$/, "").replace(/\/(compatible-mode\/)?v1$/, "").replace(/\/api$/, "");
@@ -486,7 +488,7 @@ async function api(config, path, init = {}) {
   }
   if (!response.ok || !data) {
     const reason = data?.code ? `${data.code}: ${data.message ?? ""}` : text.slice(0, 300);
-    const hint = data?.code === "Endpoint.AccessDenied" ? " This key is not served at this address: switch HAPPYWAN_BASE_URL between https://dashscope.aliyuncs.com and the workspace address." : "";
+    const hint = data?.code === "Endpoint.AccessDenied" ? ` This key is not served at this address: for a Model Studio key set HAPPYWAN_BASE_URL to ${MODEL_STUDIO_URL} or its workspace address.` : "";
     throw new Error(`HTTP ${response.status} ${reason}${hint}`.replaceAll(config.apiKey, "***").trim());
   }
   return data;
@@ -494,7 +496,14 @@ async function api(config, path, init = {}) {
 
 /** Uploads a local file to the account's 48-hour temporary storage and returns its oss:// URL. */
 async function uploadTemporary(config, path, model) {
-  const { data: policy } = await api(config, `/api/v1/uploads?action=getPolicy&model=${encodeURIComponent(model)}`, { base: config.uploadBaseUrl });
+  let policy;
+  try {
+    ({ data: policy } = await api(config, `/api/v1/uploads?action=getPolicy&model=${encodeURIComponent(model)}`, { base: config.uploadBaseUrl }));
+  } catch (error) {
+    if (!/^HTTP 404\b/.test(error.message)) throw error;
+    // The Wuying AI gateway has no temporary storage.
+    throw new Error(`${basename(path)} needs a temporary upload, which this address does not offer. Give a public http(s) URL instead: every video needs one here, and so does an image or audio file over 7 MB.`);
+  }
   const key = `${policy.upload_dir}/${Date.now()}-${basename(path).replace(/[^\w.-]/g, "_")}`;
   const form = new FormData();
   form.append("OSSAccessKeyId", policy.oss_access_key_id);
@@ -644,9 +653,10 @@ Usage: auteur <command> [options]
   mcp                               serve the same tools over MCP (stdio)
 
 Environment for run and status:
-  HAPPYWAN_API_KEY       API key (DASHSCOPE_API_KEY also works)
-  HAPPYWAN_BASE_URL      API origin. Default https://dashscope.aliyuncs.com; a workspace address
-                         (https://<WorkspaceId>.<region>.maas.aliyuncs.com) or a gateway also works
+  HAPPYWAN_API_KEY       API key for that address (DASHSCOPE_API_KEY also works)
+  HAPPYWAN_BASE_URL      API origin. Default: the Wuying AI gateway, https://wyaigw-route-cn-shanghai.wuyinggw.com
+                         For a Model Studio key: https://dashscope.aliyuncs.com, or its workspace
+                         address https://<WorkspaceId>.<region>.maas.aliyuncs.com
   HAPPYWAN_WORKSPACE_ID  builds the workspace address with HAPPYWAN_REGION (default cn-beijing)
 `;
 

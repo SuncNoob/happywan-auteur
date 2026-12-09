@@ -33,7 +33,7 @@ npx -y github:SuncNoob/happywan-auteur looks --lang en
 git clone https://github.com/SuncNoob/happywan-auteur && cd happywan-auteur && node bin/auteur.mjs plan examples/rain-alley.json
 ```
 
-To generate, set a key that may call the model:
+To generate, set a key for the Wuying AI gateway (the default address) that may call the model:
 
 ```bash
 export HAPPYWAN_API_KEY=<your key>
@@ -108,10 +108,10 @@ npx --yes skills@latest add "https://www.happywan.cn/" --skill happywan-clay-ren
 
 | Variable | Meaning |
 | --- | --- |
-| `HAPPYWAN_API_KEY` | API key allowed to call the model. `DASHSCOPE_API_KEY` is read when it is not set. |
-| `HAPPYWAN_BASE_URL` | Origin of the API. Defaults to `https://dashscope.aliyuncs.com`. Set it to your workspace address `https://<WorkspaceId>.<region>.maas.aliyuncs.com` when the key is served there, or to a gateway that serves the same paths. |
+| `HAPPYWAN_API_KEY` | API key for that address that may call the model. `DASHSCOPE_API_KEY` is read when it is not set. |
+| `HAPPYWAN_BASE_URL` | Origin of the API. Defaults to the Wuying AI gateway, `https://wyaigw-route-cn-shanghai.wuyinggw.com`. For a Model Studio key use `https://dashscope.aliyuncs.com`, or its workspace address `https://<WorkspaceId>.<region>.maas.aliyuncs.com` when the key is served only there. Any gateway that serves the same paths works. |
 | `HAPPYWAN_WORKSPACE_ID`, `HAPPYWAN_REGION` | Used to build the address when no base URL is set. Region defaults to `cn-beijing`. |
-| `HAPPYWAN_UPLOAD_BASE_URL` | Origin used for temporary uploads of large local files. Defaults to the base URL. |
+| `HAPPYWAN_UPLOAD_BASE_URL` | Origin used for temporary uploads of large local files. Defaults to the base URL. The Wuying AI gateway has no temporary storage: there, give every video, and any image or audio file over 7 MB, as a public URL. |
 
 The key is read from the environment only. It is never written to the output folder, and it is removed from error messages.
 
@@ -135,6 +135,7 @@ The key is read from the environment only. It is never written to the output fol
   ![Frames from the frames, extend and edit test results](docs/media/live-tasks.jpg)
 
   These took between one and five minutes. For edit and extend, the reported usage counts the source video as well as the output (10 s and 9 s here).
+- 2026-12-09: the Wuying AI gateway accepts `happywan` and `happywan-prime`, and is now the default address. A 2-second text plan ran through it end to end (submit, poll, download) in about a minute. The gateway has no temporary upload, so local videos need public URLs there.
 - **Not yet run live:** reference video as a motion or camera reference, last frame and first+last frame together, forward and two-way extension, `.mov` output, files above 7 MB for inline kinds, and a workspace address (the test key was refused there).
 
 ## Develop

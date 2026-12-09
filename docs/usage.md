@@ -25,8 +25,8 @@ The loop is always: write the plan, run `auteur plan`, read the prompt and fix t
 ## Setup
 
 - Node.js 18 or newer.
-- An API key that may call HappyWan. When creating the key in the Model Studio console, add `happywan` (or `happywan-prime`) to the models the key can use.
-- The API address. The default is `https://dashscope.aliyuncs.com` (Beijing), which serves most keys. If you get `Endpoint.AccessDenied`, the key is not served at the current address: set `HAPPYWAN_BASE_URL` to the other form. The workspace address is `https://<WorkspaceId>.<region>.maas.aliyuncs.com`. The key, the address and the model must be in the same region.
+- An API key that may call HappyWan, for the address you use.
+- The API address. The default is the Wuying AI gateway, `https://wyaigw-route-cn-shanghai.wuyinggw.com`, with the gateway's key. To use a Model Studio key directly instead, set `HAPPYWAN_BASE_URL=https://dashscope.aliyuncs.com`; if that gives `Endpoint.AccessDenied`, use the key's workspace address `https://<WorkspaceId>.<region>.maas.aliyuncs.com`. A Model Studio key needs `happywan` (or `happywan-prime`) in its list of models, and the key, address and model must be in the same region.
 
 ```bash
 export HAPPYWAN_API_KEY=<your key>
@@ -147,7 +147,7 @@ Media are numbered per kind in the order they appear: `@clerk` is `@Image1`, `@s
 
 What a reference can carry: a subject or a detail of one, a setting, motion, expression, camera movement or editing rhythm, a whitebox previsualization, colour, light, style, material or lettering, a grid of keyframes, a storyboard, a product page or manual, a voice, a line reading, a sound effect or music, and several clips to bridge.
 
-Local files: images and audio up to 7 MB travel inside the request. Larger files and local video are first uploaded to the account's temporary storage, which deletes them after 48 hours. For regular use, host media yourself and put public URLs in `src`.
+Local files: images and audio up to 7 MB travel inside the request. Larger files and local video need a temporary upload, which only Model Studio offers (deleted after 48 hours). **The Wuying AI gateway has no temporary storage**, so on the gateway put every video, and any image or audio file over 7 MB, at a public URL and give that URL in `src`.
 
 ### edit
 
@@ -279,7 +279,7 @@ Tools: `auteur_looks`, `auteur_plan` (free), `auteur_generate` (billed; returns 
 ### Rakazo
 
 1. Open **Integrations**, choose **+ → From GitHub**, paste `https://github.com/SuncNoob/happywan-auteur` and choose **Preview**. The preview lists two skills, `happywan-auteur` with its reference files and the `/auteur` command, and nothing skipped.
-2. Ask the bot to save a command variable named `happywan-api-key`. It shows a protected card; afterwards its shell has `$HAPPYWAN_API_KEY`. Save `happywan-base-url` the same way when you need a workspace address or a gateway.
+2. Ask the bot to save a command variable named `happywan-api-key`. It shows a protected card; afterwards its shell has `$HAPPYWAN_API_KEY`. The plugin uses the Wuying AI gateway by default, so this is the gateway's key. Save `happywan-base-url` the same way only when the bot should use another address.
 3. The bot's computer needs Node 18+. Where GitHub is slow, have it download `bin/auteur.mjs` and `skills/happywan-auteur/references/looks.json` from `https://cdn.jsdelivr.net/gh/SuncNoob/happywan-auteur@main/` into one folder and run `node auteur.mjs <command>`.
 4. Ask with `/auteur <what to make>`. The bot shows the prompt, settings and media list first and submits after you agree.
 5. A bot's single command has a time limit, so the wait inside `run` gets cut off while the task itself carries on. The skill tells the bot to submit with `run --no-wait` and then check with `status`, never to submit again.
@@ -306,7 +306,9 @@ Result URLs and task ids last 24 hours on the service, so the runner downloads a
 | Symptom | Cause and fix |
 | --- | --- |
 | `HTTP 401 InvalidApiKey` | Wrong key, or key and address in different regions |
-| `HTTP 403 Endpoint.AccessDenied` | The key is not served at this address; switch `HAPPYWAN_BASE_URL` between `https://dashscope.aliyuncs.com` and the workspace address |
+| `HTTP 401` on the default address | The key is not a Wuying AI gateway key. For a Model Studio key, set `HAPPYWAN_BASE_URL=https://dashscope.aliyuncs.com` |
+| `HTTP 403 Endpoint.AccessDenied` | The Model Studio key is not served at this address; switch `HAPPYWAN_BASE_URL` between `https://dashscope.aliyuncs.com` and the workspace address |
+| `… needs a temporary upload, which this address does not offer` | The gateway has no temporary storage. Put the file at a public URL and use that as `src` |
 | `HTTP 401 NOT AUTHORIZED`, `HTTP 404` | Wrong WorkspaceId, or the workspace does not have the model |
 | `HTTP 403 AccessDenied` about model access | The key is not allowed to call the model; add the model to the key in the console |
 | `HTTP 403 Arrearage` | The account is overdue |

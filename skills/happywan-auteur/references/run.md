@@ -12,10 +12,10 @@
 
 | 变量 | 说明 |
 | --- | --- |
-| `HAPPYWAN_API_KEY` | 有 HappyWan 调用权限的 API Key。未设置时读 `DASHSCOPE_API_KEY` |
-| `HAPPYWAN_BASE_URL` | 接口地址的主机部分，默认 `https://dashscope.aliyuncs.com`。Key 只在业务空间地址上可用时设为 `https://<WorkspaceId>.<地域>.maas.aliyuncs.com`；也可以是提供相同路径的网关 |
+| `HAPPYWAN_API_KEY` | 对应接口地址、有 HappyWan 调用权限的 API Key。未设置时读 `DASHSCOPE_API_KEY` |
+| `HAPPYWAN_BASE_URL` | 接口地址的主机部分，默认是无影 AI 网关 `https://wyaigw-route-cn-shanghai.wuyinggw.com`。直接用百炼的 Key 时设为 `https://dashscope.aliyuncs.com`，或该 Key 的业务空间地址 `https://<WorkspaceId>.<地域>.maas.aliyuncs.com` |
 | `HAPPYWAN_WORKSPACE_ID`、`HAPPYWAN_REGION` | 没设 `HAPPYWAN_BASE_URL` 时用这两项拼出业务空间地址；地域默认 `cn-beijing` |
-| `HAPPYWAN_UPLOAD_BASE_URL` | 本地大文件临时上传所用的地址，默认与接口地址相同 |
+| `HAPPYWAN_UPLOAD_BASE_URL` | 本地大文件临时上传所用的地址，默认与接口地址相同。无影 AI 网关没有临时存储：走网关时，视频以及超过 7 MB 的图片和音频都要用公网地址 |
 
 Key、接口地址和模型必须属于同一地域。`plan`、`looks`、`init` 不需要任何环境变量。
 
@@ -66,7 +66,7 @@ node <仓库目录>/bin/auteur.mjs <命令>
 ## 在 Rakazo 里
 
 1. 在 Integrations 里选 **+ → From GitHub**，粘贴 `https://github.com/SuncNoob/happywan-auteur`，Preview 后添加技能。
-2. 让机器人保存命令变量 `happywan-api-key`（它会调用 `request_secret`，类型为 `command`），机器人的命令行里就有 `$HAPPYWAN_API_KEY`。需要业务空间地址或网关时再保存 `happywan-base-url`。
+2. 让机器人保存命令变量 `happywan-api-key`（它会调用 `request_secret`，类型为 `command`），机器人的命令行里就有 `$HAPPYWAN_API_KEY`。插件默认走无影 AI 网关，这里存网关的 Key；只有改走别的地址时才保存 `happywan-base-url`。
 3. 机器人的电脑上需要 Node 18+。运行 `npx -y github:SuncNoob/happywan-auteur plan plan.json`；电脑访问 GitHub 慢时，按上面「命令行」一节只下载两个文件再用 `node` 运行。
 4. 机器人的单条命令有时长上限，`run` 的等待会被中途截断（任务本身不受影响）。在这里用 `auteur run plan.json --out <目录> --no-wait` 提交并记下任务 id，再每隔 20–30 秒运行一次 `auteur status <task_id> --out <目录>`，直到状态为 `SUCCEEDED` 或 `FAILED`。不要重新提交。
 5. 成片保存在机器人电脑的输出目录里，按平时发送文件的方式交给用户。
@@ -90,7 +90,7 @@ node <仓库目录>/bin/auteur.mjs <命令>
 
 `auteur plan plan.json --json` 输出的 `request` 就是请求体（本地素材需先换成公网地址或 data URI）：
 
-下面假设已 `export HAPPYWAN_BASE_URL=https://dashscope.aliyuncs.com`：
+下面假设已 `export HAPPYWAN_BASE_URL=https://wyaigw-route-cn-shanghai.wuyinggw.com`（默认的无影 AI 网关）：
 
 ```bash
 curl -X POST "$HAPPYWAN_BASE_URL/api/v1/services/aigc/video-generation/video-synthesis" -H "Authorization: Bearer $HAPPYWAN_API_KEY" -H "Content-Type: application/json" -H "X-DashScope-Async: enable" -d @request.json
@@ -113,7 +113,9 @@ curl "$HAPPYWAN_BASE_URL/api/v1/tasks/<task_id>" -H "Authorization: Bearer $HAPP
 | 现象 | 原因与处理 |
 | --- | --- |
 | `HTTP 401 InvalidApiKey` | Key 不对，或 Key 与接口地址不在同一地域 |
-| `HTTP 403 Endpoint.AccessDenied` | 这把 Key 不在当前地址上提供服务。把 `HAPPYWAN_BASE_URL` 在 `https://dashscope.aliyuncs.com` 和业务空间地址之间换一下 |
+| 默认地址上报 `HTTP 401` | 这不是无影 AI 网关的 Key。用百炼的 Key 时设 `HAPPYWAN_BASE_URL=https://dashscope.aliyuncs.com` |
+| `HTTP 403 Endpoint.AccessDenied` | 这把百炼 Key 不在当前地址上提供服务。把 `HAPPYWAN_BASE_URL` 在 `https://dashscope.aliyuncs.com` 和业务空间地址之间换一下 |
+| `… needs a temporary upload, which this address does not offer` | 网关没有临时存储。把文件放到公网地址，在导演单的 `src` 里填这个地址，不要改走别的接口 |
 | `HTTP 401 NOT AUTHORIZED`、`HTTP 404` | 接口地址里的 WorkspaceId 不对，或该空间没有这个模型 |
 | `HTTP 403 AccessDenied`，提示无模型权限 | 这把 Key 没有被授权调用所选模型。请账号所有者在控制台给 Key 加上该模型，不要换用别的 Key |
 | `HTTP 403 Arrearage` | 账号欠费 |
